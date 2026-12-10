@@ -1,6 +1,6 @@
 /* Backend lokal untuk mode mandiri (tanpa server).
    Data disimpan di localStorage dan disinkronkan antar tab lewat BroadcastChannel.
-   Setiap tab punya ID pengguna sendiri (sessionStorage), jadi buka 2 tab untuk mencoba chat.
+   Profil terikat ke perangkat/browser lewat localStorage.
    Untuk multi-perangkat, ganti file ini dengan backend sungguhan (Firebase, Supabase, WebSocket, dll)
    yang menyediakan antarmuka yang sama: claude.use('db') dan claude.use('user'). */
 (function () {
@@ -45,8 +45,12 @@
       return { set: function (v) { var d = load(); (d[p[0]] = d[p[0]] || {})[p[1]] = v; save(d); return Promise.resolve(); } };
     }
   };
-  var uid = sessionStorage.getItem('rafchat_uid');
-  if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('rafchat_uid', uid); }
+  // ID perangkat disimpan permanen di localStorage, jadi profil tetap ada setelah tab/browser ditutup.
+  // Untuk menguji banyak pengguna di satu browser, tambahkan ?akun=2 (atau nama lain) di URL.
+  var tag = new URLSearchParams(location.search).get('akun') || '';
+  var uidKey = 'rafchat_uid' + tag;
+  var uid = localStorage.getItem(uidKey);
+  if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); localStorage.setItem(uidKey, uid); }
   window.claude = {
     use: function (n) {
       return Promise.resolve(n === 'db' ? db : n === 'user' ? { id: function () { return Promise.resolve(uid); } } : null);
