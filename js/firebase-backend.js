@@ -8,6 +8,8 @@ const firebaseConfig = {
 };
 
 (function () {
+  try {
+  if (/ISI_/.test(JSON.stringify(firebaseConfig))) throw new Error('firebaseConfig belum diisi');
   firebase.initializeApp(firebaseConfig);
   var db = firebase.firestore();
   var auth = firebase.auth();
@@ -24,4 +26,7 @@ const firebaseConfig = {
       return Promise.resolve(null);
     }
   };
+  } catch (err) {
+    window.claude = { use: function () { return Promise.reject(err); } };
+  }
 })();
