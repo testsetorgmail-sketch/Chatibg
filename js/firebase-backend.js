@@ -1,10 +1,10 @@
 /* Backend Firebase (Firestore + Anonymous Auth) untuk RafChat.
    Isi firebaseConfig dengan data dari Firebase Console (Project settings > Your apps > Web). */
 const firebaseConfig = {
-  apiKey: "ISI_API_KEY",
-  authDomain: "ISI_PROJECT.firebaseapp.com",
-  projectId: "ISI_PROJECT_ID",
-  appId: "ISI_APP_ID"
+  apiKey: "AIzaSyCzxIxvJtB9p4uGoYaLZLqJoGlZNe6VoLs",
+  authDomain: "wacet-f8c1b.firebaseapp.com",
+  projectId: "wacet-f8c1b",
+  appId: "1:693344841279:web:04e24b4ec1678ffdead28a"
 };
 
 (function () {
