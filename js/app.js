@@ -22,9 +22,9 @@ function init(){
   Promise.all([claude.use('user'),claude.use('db')]).then(async([u,d])=>{
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
     db=d;uid=await u.id();
-    db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;ready=true;clearTimeout(tm);render()},()=>say('Gagal membaca data.'));
+    db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;ready=true;clearTimeout(tm);render()},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(400).onSnapshot(s=>{msgs=s.docs.map(x=>x.data());if(ready)render()},()=>{});
-  }).catch(()=>say('Gagal terhubung.'));
+  }).catch(e=>say('Gagal terhubung: '+((e&&(e.code||e.message))||e)));
 }
 function render(){
   if(!ready)return;
