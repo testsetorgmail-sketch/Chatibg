@@ -372,7 +372,7 @@ function createGroup(){
 }
 /* ===== Pengaturan: font emoji, font huruf, ukuran, tema, bunyi ===== */
 let WALL='';
-let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:false};
+let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:false,fs:false,fsAuto:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rc_set')||'{}'))}catch(e){}
 const TEXTF={inter:['Inter','Inter:wght@400;600;700'],poppins:['Poppins','Poppins:wght@400;600;700'],nunito:['Nunito','Nunito:wght@400;600;800'],jakarta:['Plus Jakarta Sans','Plus+Jakarta+Sans:wght@400;600;700'],lora:['Lora','Lora:wght@400;600;700']};
 function loadCss(fam){const href='https://fonts.googleapis.com/css2?family='+fam+'&display=swap';if(document.querySelector('link[data-f="'+fam+'"]'))return;const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.dataset.f=fam;document.head.append(l)}
@@ -481,6 +481,7 @@ function settings(){
   const look=section('Tampilan');
   seg(look,'Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k});
   toggle(look,'Efek kaca (blur)','Lebih indah, tapi lebih berat di HP lama',()=>S.glass,v=>{S.glass=v});
+  toggle(look,'Ingat layar penuh','Saat dibuka lagi, ketuk layar sekali untuk kembali penuh',()=>S.fsAuto!==false,v=>{S.fsAuto=v});
   radios(section('Wallpaper'),[['gray','Abu-abu'],['green','Hijau lembut'],['blue','Biru lembut'],['abstract','Abstrak (animasi)']],'wall',
     {k:'photo',label:'Foto dari galeri',accept:'image/*',name:()=>S.wall==='photo'&&WALL?'terpilih':'',load:async f=>{const d=await shrink(f,1080,.7);await fput('wall',d);WALL=d;S.wall='photo'}});
   const txt=section('Teks');
@@ -566,13 +567,31 @@ async function startVN(){
   };
   rec.start(250);
 }
-function toggleFs(){
-  const d=document,el=d.documentElement;
-  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
-  const r=el.requestFullscreen||el.webkitRequestFullscreen;
-  if(!r){toast('Layar penuh tidak didukung. Di iPhone: Bagikan > Tambah ke Layar Utama');return}
-  try{const p=r.call(el);if(p&&p.catch)p.catch(()=>toast('Layar penuh ditolak browser'))}catch(e){toast('Layar penuh ditolak browser')}
+function inFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+function keepFs(v){S.fs=v;try{localStorage.setItem('rc_set',JSON.stringify(S))}catch(e){}}
+function enterFs(){
+  const el=document.documentElement,r=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!r)return false;
+  try{const p=r.call(el);if(p&&p.catch)p.catch(()=>{});return true}catch(e){return false}
 }
-['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{const b=$('#fsb');if(b){b.textContent='';b.append(ico(document.fullscreenElement||document.webkitFullscreenElement?'exitfs':'fs'))}}));
+function toggleFs(){
+  const d=document;
+  if(inFs()){keepFs(false);(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+  if(!enterFs()){toast('Layar penuh tidak didukung. Di iPhone: Bagikan > Tambah ke Layar Utama');return}
+  keepFs(true);
+}
+let shownAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){shownAt=Date.now();if(S.fs&&S.fsAuto!==false&&!inFs())toast('Ketuk layar untuk kembali ke layar penuh')}
+});
+document.addEventListener('click',e=>{
+  if(!(S.fs&&S.fsAuto!==false)||inFs())return;
+  if(e.target&&e.target.closest&&e.target.closest('#fsb,.mi'))return;
+  enterFs();
+},true);
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
+  const b=$('#fsb');if(b){b.textContent='';b.append(ico(inFs()?'exitfs':'fs'))}
+  if(!inFs())setTimeout(()=>{if(!inFs()&&document.visibilityState==='visible'&&Date.now()-shownAt>1500)keepFs(false)},600);
+}));
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 init();
