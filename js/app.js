@@ -148,25 +148,20 @@ function buildChat(){
   const send=()=>{const text=inp.value.trim();if(!text)return;inp.value='';inp.focus();db.collection('msgs').add(withReply({chat:openChat,from:uid,text,ts:Date.now()})).catch(e=>{inp.value=text;const u=$('#up');if(u){u.hidden=false;u.textContent='Pesan gagal terkirim: '+(e.code||e.message);setTimeout(()=>{u.hidden=true},7000)}})};
   sd.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
   const at=h('button','at'),fi=h('input'),fileAt=h('button','at'),fileFi=h('input'),up=h('div','up');
-  // Galeri hanya untuk foto; tombol peniti untuk dokumen dan file lainnya.
   fi.type='file';fi.accept='image/*';fi.hidden=true;
   fileFi.type='file';fileFi.accept='*/*';fileFi.hidden=true;
   up.id='up';up.hidden=true;
-  at.append(ico('gallery'));at.title='Pilih foto';at.setAttribute('aria-label','Pilih foto');
-  at.onclick=()=>fi.click();
-  fi.onchange=()=>{if(fi.files[0])sendMedia(fi.files[0]);fi.value=''};
-  fileAt.append(ico('clip'));fileAt.title='Lampirkan file';fileAt.setAttribute('aria-label','Lampirkan file');
-  fileAt.onclick=()=>fileFi.click();
-  fileFi.onchange=()=>{if(fileFi.files[0])sendMedia(fileFi.files[0]);fileFi.value=''};
+  at.append(ico('gallery'));at.title='Galeri foto';at.setAttribute('aria-label','Galeri foto');
+  at.onclick=()=>fi.click();fi.onchange=()=>{if(fi.files[0])sendMedia(fi.files[0]);fi.value=''};
+  fileAt.append(ico('clip'));fileAt.title='Upload file';fileAt.setAttribute('aria-label','Upload file');
+  fileAt.onclick=()=>fileFi.click();fileFi.onchange=()=>{if(fileFi.files[0])sendMedia(fileFi.files[0]);fileFi.value=''};
   const mc=h('button','mc');mc.append(ico('mic'));mc.onclick=startVN;inp.id='msgin';
   const rpb=h('div','rpb');rpb.id='rpb';rpb.hidden=true;
   cp.append(at,fileAt,inp,mc,sd,fi,fileFi);app.append(hd,ms,up,rpb,cp);fillMsgs(true);
 }
-function pv(m){return m.type==='image'?'📷 Foto':m.type==='video'?'🎥 Video':m.type==='audio'?'🎤 Pesan suara':m.type==='file'?'📎 '+(m.name||'File'):m.text}
+function pv(m){return m.type==='image'?'📷 Foto':m.type==='video'?'🎥 Video':m.type==='audio'?'🎤 Pesan suara':m.text}
 function safeUrl(u){return typeof u==='string'&&(/^https:\/\/res\.cloudinary\.com\//.test(u)||/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u))}
 function zoom(u){const o=h('div','zm'),i=h('img');i.src=u;o.append(i);o.onclick=()=>o.remove();document.body.append(o)}
-function fileCardStyle(){if(document.getElementById('rc-file-style'))return;const st=document.createElement('style');st.id='rc-file-style';st.textContent='.file-card{display:flex;align-items:center;gap:10px;max-width:min(270px,70vw);padding:10px 12px;border-radius:13px;background:rgba(120,140,150,.13);color:inherit;text-decoration:none;overflow:hidden}.file-ico{font-size:23px}.file-meta{font-size:13px;font-weight:600;overflow-wrap:anywhere;flex:1}.file-size{font-size:11px;opacity:.7;white-space:nowrap}';document.head.append(st)}
-fileCardStyle();
 function bubble(m,info){
   const mine=m.from===uid,b=h('div','b'+(mine?' me':'')+(m.type?' md':''));
   if(info.group&&!mine){const s=h('div','sn',(users[m.from]||{}).name||'Pengguna');s.style.color=(users[m.from]||{}).color||COLORS[0];b.append(s)}
@@ -176,8 +171,8 @@ function bubble(m,info){
     if(!safeUrl(m.url))b.append(document.createTextNode('[media tidak didukung]'));
     else if(m.type==='image'){const im=h('img');im.src=m.url;im.alt='Foto';im.onclick=()=>zoom(m.url);im.onload=()=>{const e=$('#ms');if(e&&e.dataset.stick==='1')e.scrollTop=e.scrollHeight};b.append(im)}
     else if(m.type==='video'){const v=h('video');v.src=m.url;v.controls=true;v.preload='metadata';v.playsInline=true;v.onloadedmetadata=()=>{const e=$('#ms');if(e&&e.dataset.stick==='1')e.scrollTop=e.scrollHeight};b.append(v)}
-    else if(m.type==='file'){const a=h('a','file-card');a.href=m.url;a.target='_blank';a.rel='noopener noreferrer';a.download=m.name||'file';a.append(h('span','file-ico','📎'),h('span','file-meta',m.name||'Unduhan'),h('small','file-size',m.size?formatBytes(m.size):'Unduh file'));b.append(a)}
-    else b.append(document.createTextNode('[media tidak didukung]'));
+    else if(m.type==='file'){const a=h('a','file-card');a.href=m.url;a.target='_blank';a.rel='noopener noreferrer';a.download=m.name||'file';a.append(h('span','file-ico','📎'),h('span','file-meta',m.name||'File'),h('small','file-size',m.size?formatBytes(m.size):'Unduh file'));b.append(a)}
+    else b.append(document.createTextNode('[file tidak didukung]'));
   }else b.append(document.createTextNode(m.text));
   b.append(h('small',null,tf(m.ts)+(mine?' ✓✓':'')));swipeReply(b,m);return b;
 }
@@ -211,11 +206,10 @@ async function sendMedia(f){
       if(f.size>40*1024*1024)throw new Error('Video maksimal 40 MB');
       type='video';url=await cloud(cfg,'video',f,p=>say2('Mengunggah video '+p+'%'));
     }else{
-      if(!ok)throw new Error('Upload file membutuhkan Cloudinary (lihat README).');
+      if(!ok)throw new Error('Upload file membutuhkan konfigurasi Cloudinary.');
       if(f.size>20*1024*1024)throw new Error('Ukuran file maksimal 20 MB');
       if(!f.size)throw new Error('File kosong atau tidak valid');
-      type='file';
-      say2('Mengunggah '+(f.name||'file')+'…');
+      type='file';say2('Mengunggah '+(f.name||'file')+'…');
       url=await cloud(cfg,'raw',f,p=>say2('Mengunggah file '+p+'%'));
     }
     await db.collection('msgs').add(withReply({chat,from:uid,text:'',type,url,name:f.name||'file',size:f.size||0,mime:f.type||'application/octet-stream',ts:Date.now()}));
@@ -497,7 +491,7 @@ function settings(){
     mark();
   };
   const pv0=section('Pratinjau');
-  const pr=h('div','sl pvc','sehat sehat 😭🗿😹');pv0.append(pr);
+  const pr=h('div','sl pvc','Halo, apa kabar? 😀❤️👍🔥');pv0.append(pr);
   const look=section('Tampilan');
   seg(look,'Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k});
   toggle(look,'Efek kaca (blur)','Lebih indah, tapi lebih berat di HP lama',()=>S.glass,v=>{S.glass=v});
