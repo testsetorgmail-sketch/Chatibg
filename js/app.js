@@ -239,8 +239,8 @@ let cur=null,incoming=null,ringT=null;
 function ice(){return{iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(window.ICE_EXTRA||[])}}
 function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function toast(t){const e=h('div','toast',t);document.body.append(e);setTimeout(()=>e.remove(),3500)}
-function ringStart(){ringStop();const play=()=>{[[988,0],[784,.2],[988,.4],[784,.6],[988,.8]].forEach(x=>tone(x[0],x[1],.16,.25));if(navigator.vibrate)navigator.vibrate([300,150,300])};play();ringT=setInterval(play,2800)}
-function ringbackStart(){ringStop();const play=()=>tone(425,0,1,.14);play();ringT=setInterval(play,3000)}
+function ringStart(){ringStop();const play=()=>{[[988,0],[784,.2],[988,.4],[784,.6],[988,.8]].forEach(x=>tone(x[0],x[1],.16,.6));if(navigator.vibrate)navigator.vibrate([300,150,300])};play();ringT=setInterval(play,2800)}
+function ringbackStart(){ringStop();const play=()=>tone(425,0,1,.35);play();ringT=setInterval(play,3000)}
 function ringStop(){clearInterval(ringT);ringT=null}
 function cbtn(icon,cls,label,fn){const b=h('button','cbt '+cls);b.append(ico(icon),h('span',null,label));b.onclick=fn;return b}
 function callUI(peer,status,mode){
