@@ -32,7 +32,7 @@ function init(){
   Promise.all([claude.use('user'),claude.use('db')]).then(async([u,d])=>{
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
     db=d;uid=await u.id();listenCalls();listenGroups();listenStories();
-    db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main'&&(tab==='contacts'||tab==='chats'))fillBody()},()=>{});
+    db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main')fillBody()},()=>{});
     db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;ready=true;clearTimeout(tm);render()},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(400).onSnapshot(s=>{msgs=s.docs.map(x=>Object.assign({id:x.id},x.data())).filter(m=>!hid[m.id]);checkNew();if(ready)render()},()=>{});
   }).catch(e=>say('Gagal terhubung: '+((e&&(e.code||e.message))||e)));
@@ -43,7 +43,7 @@ function render(){
   if(screen==='settings')return;
   if(openChat){if(screen!=='chat:'+openChat)buildChat();else fillMsgs();return}
   if(screen!=='main')buildMain();
-  if(tab!=='profile')fillBody();else updBadge();
+  fillBody();
 }
 function form(box,init,label,cb){
   let color=init.color||COLORS[0],photo=safePhoto(init.photo)?init.photo:'';
@@ -68,6 +68,7 @@ function onboard(){
   form(f,{},'Mulai',d=>db.doc('users/'+uid).set(d));
   const w=h('div');w.style.overflow='auto';w.append(f);app.append(w);
 }
+const TABS=['chats','status','contacts','profile'];
 function buildMain(){
   screen='main';app.textContent='';
   const top=h('div','top'),pl=ib('plus','plus');
@@ -77,10 +78,10 @@ function buildMain(){
   const sb=h('input','sb');sb.id='sb';sb.placeholder='Cari obrolan';sb.value=q;sb.oninput=()=>{q=sb.value.toLowerCase();fillBody()};
   const chips=h('div','chips');chips.id='chips';
   [['all','Semua'],['unread','Belum dibaca'],['group','Grup']].forEach(([k,l])=>{const c=h('button','chip'+(filter===k?' on':''),l);c.onclick=()=>{filter=k;[...chips.children].forEach(x=>x.classList.toggle('on',x===c));fillBody()};chips.append(c)});
-  const body=h('div');body.id='body';
+  const body=h('div');body.id='body';const pager=h('div');pager.id='pager';TABS.forEach(k=>{const p=h('div','pane');p.id='p-'+k;pager.append(p)});body.append(pager);swipe(body,pager);
   const nav=h('div','nav');
-  [['chats','chat','Obrolan'],['status','status','Status'],['contacts','users','Kontak'],['profile','user','Profil']].forEach(([k,i,l])=>{const b=h('button','nv'+(tab===k?' on':''));b.dataset.k=k;b.append(ico(i),document.createTextNode(l));b.onclick=()=>{tab=k;if(k!=='chats'){q='';sb.value=''}document.querySelectorAll('.nv').forEach(x=>x.classList.toggle('on',x===b));fillBody()};nav.append(b)});
-  app.append(top,t,sb,chips,body,nav);fillBody();
+  [['chats','chat','Obrolan'],['status','status','Status'],['contacts','users','Kontak'],['profile','user','Profil']].forEach(([k,i,l])=>{const b=h('button','nv'+(tab===k?' on':''));b.dataset.k=k;b.append(ico(i),document.createTextNode(l));b.onclick=()=>goTab(k,true);nav.append(b)});
+  app.append(top,t,sb,chips,body,nav);fillBody();goTab(tab,false);
 }
 function updBadge(){
   document.querySelectorAll('.nv .bd').forEach(x=>x.remove());
@@ -89,14 +90,80 @@ function updBadge(){
   const su=storyOrder().filter(u=>u!==uid&&userStories(u).some(x=>!seenS[x.id])).length;
   if(su){const b=document.querySelector('.nv[data-k="status"]');if(b)b.append(h('span','bd',su))}
 }
+function setHead(){
+  const sb=$('#sb'),ch=$('#chips'),t=$('#ttl');if(!sb||!t)return;
+  sb.classList.toggle('cl',tab!=='chats');ch.classList.toggle('cl',tab!=='chats');
+  t.textContent=tab==='chats'?me.name:tab==='status'?'Status':tab==='contacts'?'Kontak':'Profil';
+}
+function goTab(k,anim){
+  const i=TABS.indexOf(k),pg=$('#pager');if(i<0||!pg)return;
+  const leave=tab!==k&&k!=='chats'&&q;
+  tab=k;
+  if(leave){q='';const s=$('#sb');if(s)s.value='';fillBody()}
+  if(!anim){pg.classList.add('drag');const a=$('#sb'),c=$('#chips');if(a){a.style.transition=c.style.transition='none'}}
+  else pg.classList.remove('drag');
+  pg.style.transform='translateX('+(-i*100)+'%)';
+  document.querySelectorAll('.nv').forEach(x=>x.classList.toggle('on',x.dataset.k===k));
+  setHead();
+  if(!anim){void pg.offsetWidth;pg.classList.remove('drag');const a=$('#sb'),c=$('#chips');if(a){a.style.transition=c.style.transition=''}}
+}
+/* Geser kiri/kanan di tengah layar untuk pindah tab; panel mengikuti jari lalu menempel dengan animasi */
+function swipe(body,pg){
+  let x0=0,y0=0,dx=0,lock=0,t0=0,on=false;
+  body.addEventListener('touchstart',e=>{if(e.touches.length!==1){on=false;return}const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;lock=0;t0=Date.now();on=true},{passive:true});
+  body.addEventListener('touchmove',e=>{
+    if(!on)return;const p=e.touches[0],mx=p.clientX-x0,my=p.clientY-y0;
+    if(!lock){if(Math.abs(mx)<8&&Math.abs(my)<8)return;lock=Math.abs(mx)>Math.abs(my)*1.2?1:2}
+    if(lock!==1)return;
+    const i=TABS.indexOf(tab);dx=mx;
+    if((i===0&&dx>0)||(i===TABS.length-1&&dx<0))dx*=.25;
+    pg.classList.add('drag');
+    pg.style.transform='translateX(calc('+(-i*100)+'% + '+dx+'px))';
+  },{passive:true});
+  const end=()=>{
+    if(!on)return;on=false;if(lock!==1)return;
+    const i=TABS.indexOf(tab),w=body.clientWidth||1,v=Math.abs(dx)/Math.max(1,Date.now()-t0);
+    let n=i;if(dx<-w*.22||(dx<-30&&v>.5))n=i+1;else if(dx>w*.22||(dx>30&&v>.5))n=i-1;
+    n=Math.max(0,Math.min(TABS.length-1,n));
+    if(n!==i&&navigator.vibrate)navigator.vibrate(8);
+    goTab(TABS[n],true);
+  };
+  body.addEventListener('touchend',end);body.addEventListener('touchcancel',end);
+}
 function fillBody(){
-  const b=$('#body');if(!b)return;b.textContent='';
-  $('#sb').style.display=$('#chips').style.display=tab==='chats'?'':'none';
-  $('#ttl').textContent=tab==='chats'?me.name:tab==='status'?'Status':tab==='contacts'?'Kontak':'Profil';
-  if(tab==='chats')listChats(b);else if(tab==='status')storyGrid(b);else if(tab==='contacts')listContacts(b);else{const f=h('div','form');form(f,me,'Simpan',d=>db.doc('users/'+uid).set(d).then(()=>{$('#ttl').textContent=d.name}));const tb=h('button','mini ghost','Tes notifikasi');tb.style.alignSelf='center';
-    tb.onclick=async()=>{if(!('Notification' in window)){tb.textContent='Browser ini tidak mendukung';return}let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){tb.textContent='Izin notifikasi ditolak';return}showSys('RafChat','Notifikasi berhasil ✓','test');tb.textContent='Terkirim, cek bilah notifikasi'};
-    f.append(tb);b.append(f)}
-  updBadge();
+  if(!$('#pager'))return;
+  [['chats',listChats],['status',storyGrid],['contacts',listContacts]].forEach(([k,fn])=>{const p=$('#p-'+k),st=p.scrollTop;p.textContent='';fn(p);p.scrollTop=st});
+  buildProfile();setHead();updVip();updBadge();
+}
+function updVip(){const v=$('#vipb'),r=$('#rdm'),on=!!(me&&me.vip);if(v)v.hidden=!on;if(r)r.hidden=on}
+/* Panel profil dibuat sekali supaya isian tidak hilang saat data lain diperbarui */
+function buildProfile(){
+  const p=$('#p-profile');if(!p||p.firstChild)return;
+  const f=h('div','form');
+  form(f,me,'Simpan',d=>db.doc('users/'+uid).set(d,{merge:true}));
+  const vb=h('div','vipb','👑 Member VIP');vb.id='vipb';vb.hidden=true;f.insertBefore(vb,f.children[1]);
+  const tb=h('button','mini ghost','Tes notifikasi');tb.style.alignSelf='center';
+  tb.onclick=async()=>{if(!('Notification' in window)){tb.textContent='Browser ini tidak mendukung';return}let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){tb.textContent='Izin notifikasi ditolak';return}showSys('RafChat','Notifikasi berhasil ✓','test');tb.textContent='Terkirim, cek bilah notifikasi'};
+  const rd=h('div','redeem'),ri=h('input','fld'),rb=h('button','mini ghost','Tukar kode'),re=h('div','err');rd.id='rdm';
+  ri.placeholder='Masukkan kode redeem';ri.maxLength=40;ri.autocapitalize='characters';ri.autocomplete='off';
+  rb.onclick=async()=>{
+    const code=ri.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'');
+    if(code.length<4){re.textContent='Masukkan kode yang valid';return}
+    rb.disabled=true;re.textContent='';
+    try{
+      const cr=db.doc('redeemCodes/'+code),sn=await cr.get();
+      if(!sn.exists)throw new Error('Kode tidak ditemukan');
+      if(sn.data().usedBy)throw new Error('Kode sudah dipakai');
+      const b=db.batch();
+      b.update(cr,{usedBy:uid,usedAt:Date.now()});
+      b.set(db.doc('users/'+uid),{vip:true,vipCode:code,vipAt:Date.now()},{merge:true});
+      await b.commit();
+      ri.value='';toast('Selamat! Kamu sekarang member VIP 👑');
+    }catch(e){re.textContent=e.code==='permission-denied'?'Kode tidak valid atau sudah dipakai':(e.message||'Gagal menukar kode')}
+    rb.disabled=false;
+  };
+  rd.append(h('div','tm','Punya kode VIP?'),ri,rb,re);
+  f.append(tb,rd);p.append(f);
 }
 function rowEl(info,line,time,un,go,hold){
   const r=h('div','row'),mid=h('div','mid'),l1=h('div','l1'),l2=h('div','l2');
@@ -977,7 +1044,7 @@ function userStories(u){const n=Date.now();return stories.filter(x=>x.uid===u&&x
 function listenStories(){
   db.collection('stories').where('exp','>',Date.now()).onSnapshot(sn=>{
     sErr='';stories=sn.docs.map(x=>Object.assign({id:x.id},x.data()));
-    if(ready&&screen==='main'&&(tab==='status'||tab==='chats')&&!document.getElementById('sv'))fillBody();
+    if(ready&&screen==='main'&&!document.getElementById('sv'))fillBody();
   },e=>{sErr=e.code||e.message});
 }
 function bgUrl(u){return safeUrl(u)&&!/["')\s]/.test(u)?'url("'+u+'")':''}
@@ -1006,7 +1073,7 @@ function storyGrid(b){
   if(!order.length)b.append(h('div','empty','Belum ada cerita. Bagikan yang pertama!'));
   b.append(h('div','tm stn','Cerita hilang setelah 24 jam dan terlihat oleh semua pengguna RafChat.'));
 }
-function closeStories(){clearTimeout(svTimer);svTimer=null;const o=document.getElementById('sv');if(o)o.remove();if(ready&&screen==='main'&&(tab==='status'||tab==='chats'))fillBody()}
+function closeStories(){clearTimeout(svTimer);svTimer=null;const o=document.getElementById('sv');if(o)o.remove();if(ready&&screen==='main')fillBody()}
 function viewStories(order,ui){
   closeStories();const o=h('div','sv');o.id='sv';document.body.append(o);
   let u=ui,i=0;
