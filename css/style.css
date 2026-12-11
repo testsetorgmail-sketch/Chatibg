@@ -247,9 +247,9 @@ textarea.fld{resize:none}
 .av.arc{background:var(--chip);color:var(--tx2)}
 .row.arh .mid{border-bottom:0;padding-bottom:0}
 .row.arh .nm{font-size:16px}
-.b.sel{box-shadow:0 0 0 3px var(--g)}
-.ctxbg{position:fixed;inset:0;z-index:45}
-.ctx{position:fixed;z-index:46;width:min(276px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;animation:pop .2s both}
+.b.sel{visibility:hidden}
+.ctxbg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:ctxfade .25s both}
+.ctx{position:fixed;z-index:46;width:min(276px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;animation:ctxin .4s cubic-bezier(.34,1.56,.64,1) both}
 .rbar{display:flex;justify-content:space-between;padding:8px 12px;border-radius:30px;background:var(--base,var(--bg2));border:1px solid var(--gb,var(--line));box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .rbar button{border:0;background:none;font-size:25px;line-height:1;padding:3px 4px;border-radius:50%;cursor:pointer}
 .rbar button.on{background:rgba(33,192,99,.25)}
@@ -259,3 +259,14 @@ textarea.fld{resize:none}
 .cmenu button.dg{color:#e5484d}
 .rx{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:12px;background:rgba(127,127,127,.28);font-size:13px}
 .b .fw{font-size:12px;opacity:.75;font-style:italic;margin-bottom:2px}
+/* ===== Efek tahan pesan: tekan -> bounce -> blur ===== */
+.b{transition:scale .45s cubic-bezier(.2,.8,.2,1)}
+.b.pressing{scale:.94}
+.ctxg{animation:ctxbounce .5s cubic-bezier(.34,1.56,.64,1) both!important;pointer-events:none;transition:none}
+.rbar button{animation:rxin .45s cubic-bezier(.34,1.56,.64,1) both}
+.rbar button:nth-child(1){animation-delay:.08s}.rbar button:nth-child(2){animation-delay:.12s}.rbar button:nth-child(3){animation-delay:.16s}.rbar button:nth-child(4){animation-delay:.2s}.rbar button:nth-child(5){animation-delay:.24s}.rbar button:nth-child(6){animation-delay:.28s}
+@keyframes ctxfade{from{opacity:0}to{opacity:1}}
+@keyframes ctxin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes ctxbounce{0%{scale:.94}45%{scale:1.07}70%{scale:.98}100%{scale:1}}
+@keyframes rxin{from{opacity:0;transform:translateY(14px) scale(.4)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.b,.ctx,.ctxg,.ctxbg,.rbar button{animation:none!important;transition:none}}
