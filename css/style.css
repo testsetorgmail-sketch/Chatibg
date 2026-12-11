@@ -132,3 +132,6 @@ h1{font-size:36px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--tx
 .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--tx2);flex:none;display:grid;place-items:center}
 .ck.on{background:var(--g);border-color:var(--g)}
 .ck.on::after{content:"\2713";color:#fff;font-size:14px}
+* {scrollbar-width:none;-ms-overflow-style:none;-webkit-tap-highlight-color:transparent}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+html,body,#app{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%}
