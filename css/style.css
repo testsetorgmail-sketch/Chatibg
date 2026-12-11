@@ -135,3 +135,7 @@ h1{font-size:36px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--tx
 * {scrollbar-width:none;-ms-overflow-style:none;-webkit-tap-highlight-color:transparent}
 *::-webkit-scrollbar{display:none;width:0;height:0}
 html,body,#app{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{font-family:var(--ff,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif)}
+.b{font-size:var(--bs,15.5px)}
+.sg{display:flex;flex-direction:column}
+.pvw{padding:12px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--gb);font-size:17px}
