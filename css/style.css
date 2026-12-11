@@ -128,3 +128,7 @@ h1{font-size:36px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--tx
 .cbt.end .i svg{transform:rotate(135deg)}
 .cbt.off .i{background:var(--tx);color:var(--base)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:70;background:var(--tx);color:var(--base);padding:10px 16px;border-radius:20px;font-size:14px;max-width:90%;text-align:center}
+.mi{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:1px solid var(--gb);border-radius:18px;background:var(--glass);color:var(--tx);font-size:16px;cursor:pointer;text-align:left}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--tx2);flex:none;display:grid;place-items:center}
+.ck.on{background:var(--g);border-color:var(--g)}
+.ck.on::after{content:"\2713";color:#fff;font-size:14px}
