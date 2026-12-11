@@ -106,3 +106,10 @@ h1{font-size:36px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--tx
 .zm img{max-width:100%;max-height:100%;border-radius:12px}
 .nb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 16px;padding:10px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--gb);font-size:14px}
 .nb button{border:0;border-radius:14px;background:var(--g);color:#fff;padding:7px 14px;cursor:pointer;font-weight:600}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sc{width:100%;max-width:560px;max-height:85%;overflow:auto;background:var(--base);border:1px solid var(--gb);border-radius:28px 28px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;animation:up .25s both}
+.sc h2{margin:0;text-align:center}
+.res .row{margin:2px 0}
+.mini{border:0;border-radius:14px;background:var(--g);color:#fff;padding:7px 12px;cursor:pointer;font-weight:600;flex:none}
+.mini:disabled{opacity:.5}
+.mini.ghost{background:var(--chip);color:var(--tx2)}
