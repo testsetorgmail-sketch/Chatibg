@@ -999,3 +999,4 @@ document.addEventListener('selectionchange',()=>{
   const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;
   const s=window.getSelection&&window.getSelection();if(s&&!s.isCollapsed)s.removeAllRanges();
 });
+
