@@ -17,11 +17,14 @@ function dmId(o){return [uid,o].sort().join('|')}
 function unreadOf(list,id){return list.filter(m=>m.from!==uid&&m.ts>(reads[id]||0)).length}
 function groups(){const map={general:[]};msgs.forEach(m=>{if(m.chat==='general'||m.chat.split('|').includes(uid))(map[m.chat]=map[m.chat]||[]).push(m)});return map}
 
+let myC=[];
+function saveContacts(list){return db.doc('contacts/'+uid).set({list:Array.from(new Set(list))})}
 function init(){
   tm=setTimeout(()=>{if(!ready)say('Gagal terhubung. Muat ulang halaman.')},12000);
   Promise.all([claude.use('user'),claude.use('db')]).then(async([u,d])=>{
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
     db=d;uid=await u.id();
+    db.doc('contacts/'+uid).onSnapshot(c=>{myC=(c.exists&&c.data().list)||[];if(ready&&screen==='main'&&tab==='contacts')fillBody()},()=>{});
     db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;ready=true;clearTimeout(tm);render()},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(400).onSnapshot(s=>{msgs=s.docs.map(x=>x.data());checkNew();if(ready)render()},()=>{});
   }).catch(e=>say('Gagal terhubung: '+((e&&(e.code||e.message))||e)));
@@ -54,7 +57,7 @@ function onboard(){
 function buildMain(){
   screen='main';app.textContent='';
   const top=h('div','top'),pl=ib('plus','plus');
-  pl.onclick=()=>{tab='contacts';buildMain()};
+  pl.onclick=addContact;
   top.append(ib('more'),pl);
   const t=h('h1');t.id='ttl';
   const sb=h('input','sb');sb.id='sb';sb.placeholder='Cari obrolan';sb.value=q;sb.oninput=()=>{q=sb.value.toLowerCase();fillBody()};
@@ -97,9 +100,30 @@ function listChats(b){notifBanner(b);
   });
 }
 function listContacts(b){
-  const list=Object.values(users).filter(u=>u.uid!==uid).sort((a,c)=>a.name.localeCompare(c.name));
-  if(!list.length){b.append(h('div','empty','Belum ada pengguna lain. Bagikan link halaman ini ke temanmu.'));return}
-  list.forEach(u=>b.append(rowEl(u,u.about||'','',0,()=>{tab='chats';open(dmId(u.uid))})));
+  const list=myC.map(id=>users[id]).filter(Boolean).sort((a,c)=>a.name.localeCompare(c.name));
+  if(!list.length){b.append(h('div','empty','Belum ada kontak. Tap + di kanan atas untuk menambah lewat nama.'));return}
+  list.forEach(u=>{
+    const r=rowEl(u,u.about||'','',0,()=>{tab='chats';open(dmId(u.uid))}),x=h('button','mini ghost','Hapus');
+    x.onclick=e=>{e.stopPropagation();saveContacts(myC.filter(i=>i!==u.uid))};r.append(x);b.append(r);
+  });
+}
+function addContact(){
+  const o=h('div','sheet'),box=h('div','sc'),inp=h('input','fld'),res=h('div','res'),cl=h('button','btn','Tutup');
+  inp.placeholder='Ketik nama kontak';inp.maxLength=25;
+  const draw=()=>{
+    res.textContent='';const t=inp.value.trim().toLowerCase();
+    if(t.length<2){res.append(h('div','empty','Ketik minimal 2 huruf nama.'));return}
+    const list=Object.values(users).filter(u=>u.uid!==uid&&(u.name||'').toLowerCase().includes(t));
+    if(!list.length){res.append(h('div','empty','Tidak ada pengguna dengan nama itu.'));return}
+    list.slice(0,20).forEach(u=>{
+      const has=myC.includes(u.uid),r=rowEl(u,u.about||'','',0,()=>{}),bt=h('button','mini',has?'Ditambahkan':'Tambah');
+      bt.disabled=has;
+      bt.onclick=async e=>{e.stopPropagation();bt.disabled=true;try{await saveContacts(myC.concat(u.uid));bt.textContent='Ditambahkan'}catch(x){bt.disabled=false;bt.textContent='Gagal'}};
+      r.append(bt);res.append(r);
+    });
+  };
+  inp.oninput=draw;cl.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+  box.append(h('h2',null,'Tambah kontak'),inp,res,cl);o.append(box);document.body.append(o);draw();inp.focus();
 }
 function buildChat(){
   screen='chat:'+openChat;app.textContent='';
