@@ -172,3 +172,23 @@ body{background:var(--wall0,#e4e6e9)}
 .vf{height:100%;width:0;background:var(--g)}
 .b.me .vf{background:#fff}.b.me .vbar{background:rgba(255,255,255,.35)}.b.me .vb{background:rgba(255,255,255,.25)}
 .vt{font-size:12px;opacity:.8;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
+.spg{flex:1;overflow-y:auto;padding:12px 14px 28px;display:flex;flex-direction:column;gap:18px}
+.spg>.tm{text-align:center;padding:0 12px}
+.ss{display:flex;flex-direction:column;gap:8px}
+.sh{padding:0 6px;font-size:12.5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--tx2)}
+.scard{background:var(--glass);border:1px solid var(--gb);border-radius:20px;overflow:hidden}
+.sl{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);font-size:16px;text-align:left;cursor:pointer}
+.scard>.sl:last-child{border-bottom:0}
+.sl.col{flex-direction:column;align-items:stretch;gap:10px;cursor:default}
+.sl.pvc{font-size:18px;cursor:default}
+.sb2{font-size:13px;color:var(--tx2);margin-top:2px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+.sgb{flex:1;border:0;background:none;color:var(--tx2);padding:9px 4px;border-radius:10px;font-size:14px;cursor:pointer}
+.sgb.on{background:var(--bg);color:var(--tx);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.ckm{width:22px;height:22px;border-radius:50%;border:2px solid var(--tx2);flex:none;display:grid;place-items:center}
+.rd.on .ckm{background:var(--g);border-color:var(--g)}
+.rd.on .ckm::after{content:"\2713";color:#fff;font-size:13px}
+.tg{width:50px;height:30px;border-radius:15px;border:0;background:var(--chip);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.tg .kn{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.tg.on{background:var(--g)}
+.tg.on .kn{transform:translateX(20px)}
