@@ -113,3 +113,5 @@ h1{font-size:36px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--tx
 .mini{border:0;border-radius:14px;background:var(--g);color:#fff;padding:7px 12px;cursor:pointer;font-weight:600;flex:none}
 .mini:disabled{opacity:.5}
 .mini.ghost{background:var(--chip);color:var(--tx2)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.ph::after{display:none}
