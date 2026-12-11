@@ -39,7 +39,11 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1000
         && (!('url' in request.resource.data)
-            || (request.resource.data.url is string && request.resource.data.url.size() < 900000));
+            || (request.resource.data.url is string && request.resource.data.url.size() < 900000))
+        && (!('reply' in request.resource.data)
+            || (request.resource.data.reply is map
+                && request.resource.data.reply.text is string
+                && request.resource.data.reply.text.size() <= 200));
     }
   }
 }
