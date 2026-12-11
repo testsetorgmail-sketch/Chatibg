@@ -69,8 +69,9 @@ function onboard(){
   const w=h('div');w.style.overflow='auto';w.append(f);app.append(w);
 }
 const TABS=['chats','status','contacts','profile'];
+function ensureCss(){if(document.getElementById('swcss'))return;const st=document.createElement('style');st.id='swcss';st.textContent="/* Geser antar tab */\n#body{overflow:hidden;position:relative}\n#pager{display:flex;height:100%;width:100%;transition:transform .38s cubic-bezier(.22,.8,.3,1);will-change:transform;touch-action:pan-y}\n#pager.drag{transition:none}\n.pane{flex:0 0 100%;min-width:0;height:100%;overflow-y:auto;overscroll-behavior:contain}\n.sb,.chips{max-height:80px;transition:max-height .3s ease,opacity .25s ease,margin .3s ease,padding .3s ease}\n.sb.cl,.chips.cl{max-height:0;opacity:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0;overflow:hidden;pointer-events:none}\n/* VIP */\n.vipb{align-self:center;background:linear-gradient(135deg,#f9d423,#ff9a00);color:#3a2500;font-weight:700;font-size:13px;padding:5px 14px;border-radius:999px;box-shadow:0 2px 12px rgba(255,154,0,.4)}\n.vipb[hidden],.redeem[hidden]{display:none}\n.redeem{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:6px}\n.redeem .tm{text-align:center}\n.redeem .mini{align-self:center}\n@media (prefers-reduced-motion:reduce){#pager,.sb,.chips{transition:none}}\n";document.head.append(st)}
 function buildMain(){
-  screen='main';app.textContent='';
+  ensureCss();screen='main';app.textContent='';
   const top=h('div','top'),pl=ib('plus','plus');
   pl.onclick=plusMenu;
   const mo=ib('more');mo.onclick=moreMenu;const fsb=ib('fs');fsb.id='fsb';fsb.onclick=toggleFs;const rg=h('div');rg.style.cssText='display:flex;gap:10px';rg.append(fsb,pl);top.append(mo,rg);
