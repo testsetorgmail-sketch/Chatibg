@@ -946,3 +946,7 @@ function storyText(){
 }
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 init();
+
+/* Cegah menu bawaan browser (blok teks / telusuri Google) saat tahan lama, kecuali di kolom ketik */
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault()});
