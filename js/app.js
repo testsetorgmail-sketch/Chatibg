@@ -198,9 +198,13 @@ async function sendMedia(f){
 }
 let baseTs=null,notified=new Set(),missed=0;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
+let AC=null;
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,ac,{passive:true}));
+function tone(f,t0,d,v){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+Math.max(.03,d-.05));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)}
+function beep(){tone(880,0,.1,.12);tone(1175,.12,.14,.12)}
 function showSys(t,b,tag){
-  const o={body:b,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png',renotify:true};
+  const o={body:b,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png',renotify:true,vibrate:[300,150,300],requireInteraction:tag==='call'};
   const sw=navigator.serviceWorker?Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(j,2500))]):Promise.reject();
   sw.then(r=>r.showNotification(t,o)).catch(()=>{try{new Notification(t,o)}catch(e){}});
 }
@@ -235,7 +239,8 @@ let cur=null,incoming=null,ringT=null;
 function ice(){return{iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(window.ICE_EXTRA||[])}}
 function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function toast(t){const e=h('div','toast',t);document.body.append(e);setTimeout(()=>e.remove(),3500)}
-function ringStart(){ringStop();beep();ringT=setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate([200,100,200])},1600)}
+function ringStart(){ringStop();const play=()=>{[[988,0],[784,.2],[988,.4],[784,.6],[988,.8]].forEach(x=>tone(x[0],x[1],.16,.25));if(navigator.vibrate)navigator.vibrate([300,150,300])};play();ringT=setInterval(play,2800)}
+function ringbackStart(){ringStop();const play=()=>tone(425,0,1,.14);play();ringT=setInterval(play,3000)}
 function ringStop(){clearInterval(ringT);ringT=null}
 function cbtn(icon,cls,label,fn){const b=h('button','cbt '+cls);b.append(ico(icon),h('span',null,label));b.onclick=fn;return b}
 function callUI(peer,status,mode){
@@ -265,7 +270,7 @@ async function startCall(o){
   const stream=await getMic();if(!stream)return;
   const peer=users[o]||{name:'Pengguna'},pc=new RTCPeerConnection(ice()),ref=db.collection('calls').doc();
   let go;const k=cur={pc,ref,stream,peer,role:'out',o,n:0,chain:new Promise(r=>{go=r}),t0:0};
-  callUI(peer,'Memanggil…','out');
+  callUI(peer,'Memanggil…','out');ringbackStart();
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));wirePc(k);
   pc.onicecandidate=e=>{if(e.candidate)pushCand(k,'callerCand',e.candidate)};
   try{
@@ -278,7 +283,7 @@ async function startCall(o){
 }
 function onCallDoc(snap){
   const k=cur;if(!k||!snap.exists)return;const d=snap.data();
-  if(k.role==='out'&&d.answer&&!k.rd){k.rd=k.pc.setRemoteDescription(d.answer);k.rd.catch(()=>{});setStatus('Menyambungkan…')}
+  if(k.role==='out'&&d.answer&&!k.rd){k.rd=k.pc.setRemoteDescription(d.answer);k.rd.catch(()=>{});setStatus('Menyambungkan…');ringStop();tone(1046,0,.12,.15)}
   const list=(k.role==='out'?d.calleeCand:d.callerCand)||[];
   if(k.rd&&list.length>k.n){const add=list.slice(k.n);k.n=list.length;k.rd.then(()=>add.forEach(c=>k.pc.addIceCandidate(c).catch(()=>{}))).catch(()=>{})}
   if(d.state==='declined'||d.state==='ended'||d.state==='missed')finishCall(d.state);
@@ -288,7 +293,7 @@ function finishCall(state){
   const k=cur;if(!k)return;cur=null;
   clearTimeout(k.timeout);clearInterval(k.timer);if(k.unsub)k.unsub();
   try{k.stream.getTracks().forEach(t=>t.stop());k.pc.close()}catch(e){}
-  const a=$('#ra');if(a)a.remove();const o=$('#call');if(o)o.remove();ringStop();
+  const a=$('#ra');if(a)a.remove();const o=$('#call');if(o)o.remove();ringStop();tone(480,0,.18,.14);tone(380,.2,.25,.14);
   if(k.role==='out'){
     const sec=k.t0?Math.round((Date.now()-k.t0)/1000):0;
     db.collection('msgs').add({chat:dmId(k.o),from:uid,text:sec?'📞 Panggilan suara · '+fmt(sec):'📞 Panggilan tidak terjawab',ts:Date.now()}).catch(()=>{});
