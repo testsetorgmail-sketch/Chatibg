@@ -313,7 +313,7 @@ async function sendMedia(f){
       if(ok)url=await cloud(cfg,'image',d,p=>say2('Mengunggah foto '+p+'%'));
       else{if(d.length>850000)throw new Error('Foto terlalu besar');url=d}
     }else if(f.type.startsWith('video/')){
-      if(!ok)throw new Error('Video butuh Cloudinary (lihat README)');
+      if(!ok)throw new Error('Cloudinary belum terbaca. Pastikan js/config.js sudah ter-deploy, lalu refresh.');
       if(f.size>40*1024*1024)throw new Error('Video maksimal 40 MB');
       type='video';url=await cloud(cfg,'video',f,p=>say2('Mengunggah video '+p+'%'));
     }else throw new Error('Hanya foto atau video');
@@ -931,8 +931,7 @@ function storyCreate(){
   box.append(h('h2',null,'Buat cerita'),
     item('camera','Foto',()=>pick('image/*',async f=>{let d=await shrink(f,720,.72);if(d.length>800000)d=await shrink(f,540,.6);await publishStory({type:'image',url:d})})),
     item('edit','Teks',()=>{o.remove();storyText()}));
-  if(cloudOk)box.append(item('video','Video',()=>pick('video/*',async f=>{if(f.size>40*1048576)throw new Error('Video maksimal 40 MB');const url=await cloud(cfg,'video',f,p=>{st.textContent='Mengunggah '+p+'%'});await publishStory({type:'video',url})})));
-  else box.append(h('div','tm','Cerita video butuh Cloudinary (lihat README).'));
+  box.append(item('video','Video',()=>pick('video/*',async f=>{if(!cloudOk)throw new Error('Cloudinary belum terbaca. Pastikan js/config.js sudah ter-deploy, lalu refresh (tarik ke bawah / hapus cache).');if(f.size>40*1048576)throw new Error('Video maksimal 40 MB');const url=await cloud(cfg,'video',f,p=>{st.textContent='Mengunggah video '+p+'%'});await publishStory({type:'video',url})})));
   box.append(st);o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
 function storyText(){
