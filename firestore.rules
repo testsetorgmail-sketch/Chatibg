@@ -7,12 +7,20 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 25;
     }
+    match /contacts/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.list is list
+        && request.resource.data.list.size() <= 500;
+    }
     match /msgs/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
         && request.resource.data.from == request.auth.uid
         && request.resource.data.text is string
-        && request.resource.data.text.size() <= 1000;
+        && request.resource.data.text.size() <= 1000
+        && (!('url' in request.resource.data)
+            || (request.resource.data.url is string && request.resource.data.url.size() < 900000));
     }
   }
 }
