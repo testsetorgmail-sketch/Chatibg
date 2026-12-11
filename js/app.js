@@ -1,5 +1,50 @@
 const $=s=>document.querySelector(s),app=$('#app');
 function h(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+
+/* ===== Animasi scroll reveal ===== */
+const revealObservers=new WeakMap();
+(function installRevealStyles(){
+  if(document.getElementById('rc-reveal-style'))return;
+  const style=document.createElement('style');
+  style.id='rc-reveal-style';
+  style.textContent=`
+    .rc-reveal{opacity:0;transform:translate3d(0,18px,0);filter:blur(2px);
+      transition:opacity .42s ease,transform .48s cubic-bezier(.2,.75,.25,1),filter .42s ease;
+      transition-delay:var(--rc-reveal-delay,0ms);}
+    .rc-reveal.rc-revealed{opacity:1;transform:translate3d(0,0,0);filter:blur(0);}
+    @media(max-width:600px){.rc-reveal{transform:translate3d(0,13px,0);transition-duration:.38s;}}
+    @media(prefers-reduced-motion:reduce){.rc-reveal,.rc-reveal.rc-revealed{opacity:1;transform:none;filter:none;transition:none;}}
+  `;
+  document.head.append(style);
+})();
+function revealOnScroll(root,selector){
+  if(!root)return;
+  const items=root.querySelectorAll(selector+':not(.rc-revealed):not([data-rc-reveal])');
+  if(!items.length)return;
+  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){
+    items.forEach(el=>el.classList.add('rc-revealed'));
+    return;
+  }
+  let observer=revealObservers.get(root);
+  if(!observer){
+    observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.classList.add('rc-revealed');
+          observer.unobserve(entry.target);
+        }
+      });
+    },{root,threshold:.06,rootMargin:'0px 0px -18px 0px'});
+    revealObservers.set(root,observer);
+  }
+  items.forEach((el,index)=>{
+    el.dataset.rcReveal='1';
+    el.classList.add('rc-reveal');
+    el.style.setProperty('--rc-reveal-delay',Math.min(index*28,168)+'ms');
+    observer.observe(el);
+  });
+}
+
 const COLORS=['#00a884','#1f7aec','#8e44ad','#e67e22','#d63031','#16a085','#e84393','#636e72'];
 let db,uid,me=null,users={},msgs=[],ready=false,screen='',tab='chats',filter='all',q='',openChat=null,reads={},tm;
 try{reads=JSON.parse(localStorage.getItem('rc_reads')||'{}')}catch(e){}
@@ -90,6 +135,7 @@ function fillBody(){
     tb.onclick=async()=>{if(!('Notification' in window)){tb.textContent='Browser ini tidak mendukung';return}let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){tb.textContent='Izin notifikasi ditolak';return}showSys('RafChat','Notifikasi berhasil ✓','test');tb.textContent='Terkirim, cek bilah notifikasi'};
     f.append(tb);b.append(f)}
   updBadge();
+  revealOnScroll(b,'.row,.form,.empty,.nb');
 }
 function rowEl(info,line,time,un,go){
   const r=h('div','row'),mid=h('div','mid'),l1=h('div','l1'),l2=h('div','l2');
@@ -176,7 +222,7 @@ function fillMsgs(first){
   const info=chatInfo(openChat);
   msgs.filter(m=>m.chat===openChat).slice().reverse().forEach(m=>{
     const k=m.ts+'|'+m.from+'|'+(m.text||'').length+'|'+(m.url||'').length;
-    if(ms._k.has(k))return;ms._k.add(k);ms.append(bubble(m,info));
+    if(ms._k.has(k))return;ms._k.add(k);ms.append(bubble(m,info));revealOnScroll(ms,'.b');
   });
   if(near)ms.scrollTop=ms.scrollHeight;
   reads[openChat]=Date.now();saveReads();
@@ -240,6 +286,7 @@ function notifBanner(b){
     r.append(h('span',null,'Di iPhone: buka lewat Safari, lalu Bagikan > Tambah ke Layar Utama agar notifikasi aktif.'));b.append(r);
   }
 }
+
 /* ===== Telepon suara (WebRTC + sinyal lewat Firestore) ===== */
 let cur=null,incoming=null,ringT=null;
 function ice(){return{iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(window.ICE_EXTRA||[])}}
@@ -337,6 +384,7 @@ async function acceptCall(){
   }catch(e){toast('Panggilan gagal: '+(e.code||e.message));finishCall('ended');return}
   k.unsub=inc.ref.onSnapshot(onCallDoc,()=>{});
 }
+
 /* ===== Menu +, grup ===== */
 let myG={},gErr='';
 function listenGroups(){db.collection('groups').where('members','array-contains',uid).onSnapshot(sn=>{gErr='';myG={};sn.docs.forEach(x=>{myG[x.id]=x.data()});if(ready)render()},e=>{gErr=e.code||e.message;toast('Grup tidak aktif: '+gErr);if(ready)render()})}
@@ -370,6 +418,7 @@ function createGroup(){
   o.onclick=e=>{if(e.target===o)o.remove()};
   box.append(h('h2',null,'Buat grup'),nm,h('div','tm','Pilih anggota dari kontak'),list,err,btn);o.append(box);document.body.append(o);
 }
+
 /* ===== Pengaturan: font emoji, font huruf, ukuran, tema, bunyi ===== */
 let WALL='';
 let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:false,fs:false,fsAuto:true,lockBack:true};
@@ -477,7 +526,7 @@ function settings(){
     mark();
   };
   const pv0=section('Pratinjau');
-  const pr=h('div','sl pvc','Halo, apa kabar? 😀❤️👍🔥');pv0.append(pr);
+  const pr=h('div','sl pvc','Halo, OYY BRO 😭🗿😹');pv0.append(pr);
   const look=section('Tampilan');
   seg(look,'Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k});
   toggle(look,'Efek kaca (blur)','Lebih indah, tapi lebih berat di HP lama',()=>S.glass,v=>{S.glass=v});
@@ -505,6 +554,7 @@ function settings(){
   st();snd.append(nr);
   body.append(h('div','tm','File font dan foto wallpaper hanya disimpan di perangkat ini dan tidak diunggah ke mana pun.'));
 }
+
 /* ===== Balas pesan (geser), pesan suara, layar penuh ===== */
 let replyTo=null,curAudio=null;
 function safeAudio(u){return typeof u==='string'&&u.length<900000&&/^data:audio\/(webm|mp4|ogg|mpeg|aac|x-m4a)(;codecs=[\w.,-]+)?;base64,[A-Za-z0-9+\/=]+$/.test(u)}
@@ -595,6 +645,7 @@ document.addEventListener('click',e=>{
   if(inFs()){if(!armedFs){armedFs=true;armBack()}}
   else{armedFs=false;if(S.fs&&S.fsAuto!==false&&!btnExit&&document.visibilityState==='visible'){toast('Ketuk layar untuk kembali ke layar penuh');enterFs()}}
 }));
+
 /* ===== Kunci tombol kembali (layar penuh atau aplikasi terpasang) ===== */
 let btnExit=false,armedFs=false;
 function lockOn(){return S.lockBack!==false&&(inFs()||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)}
