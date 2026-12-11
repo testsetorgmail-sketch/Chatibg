@@ -131,8 +131,8 @@ function listChats(b){notifBanner(b);if(gErr){const r=h('div','nb');r.append(h('
 document.addEventListener('touchstart',()=>{tdown=true},{capture:true,passive:true});
 ['touchend','touchcancel'].forEach(ev=>document.addEventListener(ev,()=>{tdown=false},{capture:true,passive:true}));
 function longPress(el,fn){
-  let t=null,x0=0,y0=0;const clr=()=>{clearTimeout(t);t=null};
-  el.addEventListener('touchstart',e=>{const p=e.touches[0];x0=p.clientX;y0=p.clientY;clr();t=setTimeout(()=>{t=null;lpAt=Date.now();if(navigator.vibrate)navigator.vibrate(20);fn()},450)},{passive:true});
+  let t=null,x0=0,y0=0;const clr=()=>{clearTimeout(t);t=null;el.classList.remove('pressing')};
+  el.addEventListener('touchstart',e=>{const p=e.touches[0];x0=p.clientX;y0=p.clientY;clr();el.classList.add('pressing');t=setTimeout(()=>{t=null;el.classList.remove('pressing');lpAt=Date.now();if(navigator.vibrate)navigator.vibrate(20);fn()},450)},{passive:true});
   el.addEventListener('touchmove',e=>{const p=e.touches[0];if(Math.abs(p.clientX-x0)>10||Math.abs(p.clientY-y0)>10)clr()},{passive:true});
   ['touchend','touchcancel'].forEach(ev=>el.addEventListener(ev,clr));
   el.addEventListener('contextmenu',e=>{e.preventDefault();if(Date.now()-lpAt>700){lpAt=Date.now();fn()}});
@@ -156,7 +156,7 @@ function copyText(t){
 }
 const RX=['👍','❤️','😂','😮','😢','🙏'];
 function exitSel(){
-  document.querySelectorAll('.ctx,.ctxbg').forEach(e=>e.remove());
+  document.querySelectorAll('.ctx,.ctxbg,.ctxg').forEach(e=>e.remove());
   if(!sel)return;
   const hd=document.querySelector('.ch');
   if(hd&&hd._orig){hd.textContent='';hd.append(...hd._orig);hd._orig=null}
@@ -178,10 +178,13 @@ function selectMsg(m,b){
   item('star',stars[m.id]?'Hapus bintang':'Beri bintang',()=>toggleStar(m));
   item('trash','Hapus',()=>delMsg(m),true);
   bg.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:45';box.style.cssText='position:fixed;z-index:46;display:flex;flex-direction:column;gap:8px;width:'+Math.min(276,innerWidth-24)+'px';
-  box.append(bar,menu);document.body.append(bg,box);
-  const r=b.getBoundingClientRect(),H=box.offsetHeight,W=box.offsetWidth;
+  const r=b.getBoundingClientRect(),ghost=b.cloneNode(true);
+  ghost.classList.remove('pressing','sw','sel');ghost.classList.add('ctxg');
+  ghost.style.cssText='position:fixed;z-index:46;margin:0;max-width:none;top:'+r.top+'px;left:'+r.left+'px;width:'+r.width+'px';
+  box.append(bar,menu);document.body.append(bg,ghost,box);
+  const H=box.offsetHeight,W=box.offsetWidth,mine=m.from===uid;
   let y=r.bottom+8;if(y+H>innerHeight-10)y=r.top-H-8;y=Math.max(64,Math.min(y,innerHeight-H-10));
-  box.style.top=y+'px';box.style.left=(m.from===uid?Math.max(12,innerWidth-W-12):12)+'px';
+  box.style.top=y+'px';box.style.left=(mine?Math.max(12,innerWidth-W-12):12)+'px';box.style.transformOrigin=(mine?'top right':'top left');
 }
 function react(m,e){
   const f=firebase.firestore.FieldValue,cur=(m.reactions||{})[uid];
@@ -245,7 +248,7 @@ function addContact(){
   box.append(h('h2',null,'Tambah kontak'),inp,res,cl);o.append(box);document.body.append(o);draw();inp.focus();
 }
 function buildChat(){
-  screen='chat:'+openChat;app.textContent='';replyTo=null;sel=null;document.querySelectorAll('.ctx,.ctxbg').forEach(e=>e.remove());
+  screen='chat:'+openChat;app.textContent='';replyTo=null;sel=null;document.querySelectorAll('.ctx,.ctxbg,.ctxg').forEach(e=>e.remove());
   const info=chatInfo(openChat),hd=h('div','ch'),bk=h('button','bk');bk.append(ico('back'));
   bk.onclick=()=>{reads[openChat]=Date.now();saveReads();openChat=null;render()};
   const nm=h('div');nm.append(h('div','nm',info.name),h('div','tm',info.about||''));
