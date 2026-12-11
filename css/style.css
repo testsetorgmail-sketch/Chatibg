@@ -236,3 +236,7 @@ textarea.fld{resize:none}
 .cb{justify-content:center;max-width:100%;padding:0 10px}
 .call.vid .cb{gap:14px}
 .call.vid .cbt .i{width:60px;height:60px}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:4px 16px 12px}
+.stg .stc{width:auto;height:178px}
+.stn{text-align:center;padding:4px 24px 16px}
+.nav .nv{font-size:11px}
