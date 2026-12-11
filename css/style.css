@@ -280,3 +280,12 @@ img{-webkit-user-drag:none}
 .cpv img,.cpv video{max-width:100%;max-height:42vh;border-radius:14px;object-fit:contain}
 .cap{margin-top:6px;word-break:break-word;white-space:pre-wrap}
 .svc{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:56px 18px calc(26px + env(safe-area-inset-bottom,0px));text-align:center;font-size:16px;line-height:1.4;word-break:break-word;white-space:pre-wrap;background:linear-gradient(transparent,rgba(0,0,0,.7));text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+
+.once{display:flex;align-items:center;gap:10px;width:100%;min-width:190px;padding:14px 16px;border:1px dashed var(--gb);border-radius:14px;background:var(--glass);color:var(--tx);font-size:15px;cursor:pointer;text-align:left}
+.once.off{opacity:.6;cursor:default}
+.once .oic{font-size:20px}
+.ov1{position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column}
+.ov1b{flex:1;display:grid;place-items:center;min-height:0}
+.ov1b img,.ov1b video{max-width:100%;max-height:100%;object-fit:contain}
+.ov1 .svx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:12px;z-index:5}
+.ov1t{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));left:16px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);z-index:5}
