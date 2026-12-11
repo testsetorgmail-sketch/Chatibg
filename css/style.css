@@ -322,3 +322,18 @@ img{-webkit-user-drag:none}
 .zx{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2;backdrop-filter:none}
 .zx{right:12px}.zx.zd{right:62px}
 .zh{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.55);padding:8px 14px;border-radius:16px;font-size:13px;pointer-events:none;white-space:nowrap}
+
+/* Geser antar tab */
+#body{overflow:hidden;position:relative}
+#pager{display:flex;height:100%;width:100%;transition:transform .38s cubic-bezier(.22,.8,.3,1);will-change:transform;touch-action:pan-y}
+#pager.drag{transition:none}
+.pane{flex:0 0 100%;min-width:0;height:100%;overflow-y:auto;overscroll-behavior:contain}
+.sb,.chips{max-height:80px;transition:max-height .3s ease,opacity .25s ease,margin .3s ease,padding .3s ease}
+.sb.cl,.chips.cl{max-height:0;opacity:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0;overflow:hidden;pointer-events:none}
+/* VIP */
+.vipb{align-self:center;background:linear-gradient(135deg,#f9d423,#ff9a00);color:#3a2500;font-weight:700;font-size:13px;padding:5px 14px;border-radius:999px;box-shadow:0 2px 12px rgba(255,154,0,.4)}
+.vipb[hidden],.redeem[hidden]{display:none}
+.redeem{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:6px}
+.redeem .tm{text-align:center}
+.redeem .mini{align-self:center}
+@media (prefers-reduced-motion:reduce){#pager,.sb,.chips{transition:none}}
