@@ -340,7 +340,7 @@ async function sendMedia(f,cap){
   }catch(e){say2(e.message||'Gagal mengunggah');setTimeout(()=>say2(''),4500)}
 }
 let baseTs=null,notified=new Set(),missed=0;
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js?v=vid3').catch(()=>{});
 let AC=null;
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,ac,{passive:true}));
