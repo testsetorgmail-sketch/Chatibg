@@ -3,7 +3,7 @@
   "short_name": "RafChat",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#05090d",
   "theme_color": "#05090d",
   "icons": [
@@ -19,7 +19,6 @@
     }
   ],
   "display_override": [
-    "fullscreen",
     "standalone"
   ]
 }
