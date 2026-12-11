@@ -497,7 +497,7 @@ function settings(){
     mark();
   };
   const pv0=section('Pratinjau');
-  const pr=h('div','sl pvc','Sehat Sehat Bro 😭🗿😹');pv0.append(pr);
+  const pr=h('div','sl pvc','Oyy Sehat Sehat Bro 😹🗿😭');pv0.append(pr);
   const look=section('Tampilan');
   seg(look,'Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k});
   toggle(look,'Efek kaca (blur)','Lebih indah, tapi lebih berat di HP lama',()=>S.glass,v=>{S.glass=v});
