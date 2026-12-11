@@ -4,7 +4,7 @@ const COLORS=['#00a884','#1f7aec','#8e44ad','#e67e22','#d63031','#16a085','#e843
 let db,uid,me=null,users={},msgs=[],ready=false,screen='',tab='chats',filter='all',q='',openChat=null,reads={},tm;
 try{reads=JSON.parse(localStorage.getItem('rc_reads')||'{}')}catch(e){}
 function saveReads(){try{localStorage.setItem('rc_reads',JSON.stringify(reads))}catch(e){}}
-const P={chat:'<path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5Z"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14.2c2.2.2 3.6 1.7 4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',back:'<path d="M15 5l-7 7 7 7"/>',clip:'<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/>',send:'<path d="M21 3 3 10.5l7 2.5 2.5 7L21 3ZM10 13 21 3"/>'};
+const P={chat:'<path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5Z"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14.2c2.2.2 3.6 1.7 4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',back:'<path d="M15 5l-7 7 7 7"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',clip:'<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/>',send:'<path d="M21 3 3 10.5l7 2.5 2.5 7L21 3ZM10 13 21 3"/>'};
 function ico(k){const s=h('span','i');s.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P[k]+'</svg>';return s}
 function ib(k,c){const b=h('button','ic'+(c?' '+c:''));b.append(ico(k));return b}
 function logo(){const d=h('div','logo');d.innerHTML='<svg viewBox="0 0 96 96" width="92" height="92"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cf2a0"/><stop offset="1" stop-color="#0ea5a0"/></linearGradient></defs><path d="M48 8C72 8 88 26 88 46S72 84 48 84c-5 0-9-.8-13-2.2L14 88l6-18C13 63 8 55 8 46 8 26 24 8 48 8Z" fill="url(#lg)"/><g fill="#fff"><circle cx="32" cy="46" r="5"><animate attributeName="r" values="5;7;5" dur="1.6s" repeatCount="indefinite"/></circle><circle cx="48" cy="46" r="5"><animate attributeName="r" values="5;7;5" dur="1.6s" begin=".25s" repeatCount="indefinite"/></circle><circle cx="64" cy="46" r="5"><animate attributeName="r" values="5;7;5" dur="1.6s" begin=".5s" repeatCount="indefinite"/></circle></g></svg>';return d}
@@ -25,7 +25,7 @@ function init(){
   tm=setTimeout(()=>{if(!ready)say('Koneksi lambat atau diblokir. Ganti jaringan (Wi-Fi atau data seluler), lalu muat ulang halaman.')},20000);
   Promise.all([claude.use('user'),claude.use('db')]).then(async([u,d])=>{
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
-    db=d;uid=await u.id();
+    db=d;uid=await u.id();listenCalls();
     db.doc('contacts/'+uid).onSnapshot(c=>{myC=(c.exists&&c.data().list)||[];if(ready&&screen==='main'&&tab==='contacts')fillBody()},()=>{});
     db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;ready=true;clearTimeout(tm);render()},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(400).onSnapshot(s=>{msgs=s.docs.map(x=>x.data());checkNew();if(ready)render()},()=>{});
@@ -140,6 +140,7 @@ function buildChat(){
   bk.onclick=()=>{reads[openChat]=Date.now();saveReads();openChat=null;render()};
   const nm=h('div');nm.append(h('div','nm',info.name),h('div','tm',info.about||''));
   hd.append(bk,avatar(info),nm);
+  if(info.other){const cb=ib('phone');cb.style.marginLeft='auto';cb.onclick=()=>startCall(info.other);hd.append(cb)}
   const ms=h('div');ms.id='ms';
   const cp=h('div','cp'),inp=h('input'),sd=h('button');sd.append(ico('send'));inp.placeholder='Ketik pesan';inp.maxLength=1000;inp.autocomplete='off';
   const send=()=>{const text=inp.value.trim();if(!text)return;inp.value='';inp.focus();db.collection('msgs').add({chat:openChat,from:uid,text,ts:Date.now()}).catch(e=>{inp.value=text;const u=$('#up');if(u){u.hidden=false;u.textContent='Pesan gagal terkirim: '+(e.code||e.message);setTimeout(()=>{u.hidden=true},7000)}})};
@@ -228,5 +229,101 @@ function notifBanner(b){
   }else if(!('Notification' in window)&&/iPhone|iPad/.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches){
     r.append(h('span',null,'Di iPhone: buka lewat Safari, lalu Bagikan > Tambah ke Layar Utama agar notifikasi aktif.'));b.append(r);
   }
+}
+/* ===== Telepon suara (WebRTC + sinyal lewat Firestore) ===== */
+let cur=null,incoming=null,ringT=null;
+function ice(){return{iceServers:[{urls:'stun:stun.l.google.com:19302'}].concat(window.ICE_EXTRA||[])}}
+function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function toast(t){const e=h('div','toast',t);document.body.append(e);setTimeout(()=>e.remove(),3500)}
+function ringStart(){ringStop();beep();ringT=setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate([200,100,200])},1600)}
+function ringStop(){clearInterval(ringT);ringT=null}
+function cbtn(icon,cls,label,fn){const b=h('button','cbt '+cls);b.append(ico(icon),h('span',null,label));b.onclick=fn;return b}
+function callUI(peer,status,mode){
+  let o=$('#call');if(!o){o=h('div','call');o.id='call';document.body.append(o)}
+  o.textContent='';
+  const av=avatar(peer);av.classList.add('big');
+  const st=h('div','cs',status);st.id='cst';
+  const row=h('div','cb');
+  if(mode==='in')row.append(cbtn('phone','end','Tolak',declineCall),cbtn('phone','ok','Terima',acceptCall));
+  else{const m=cbtn('mic','','Bisukan',()=>{const t=cur&&cur.stream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;m.classList.toggle('off',!t.enabled)}});row.append(m,cbtn('phone','end','Akhiri',()=>endCall('ended')))}
+  o.append(av,h('div','cn',peer.name||'Pengguna'),st,row);
+}
+function setStatus(t){const e=$('#cst');if(e)e.textContent=t}
+function wirePc(k){
+  const pc=k.pc;
+  pc.ontrack=e=>{let a=$('#ra');if(!a){a=document.createElement('audio');a.id='ra';a.autoplay=true;a.playsInline=true;document.body.append(a)}a.srcObject=e.streams[0]};
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==='connected'&&!k.t0){k.t0=Date.now();k.timer=setInterval(()=>setStatus('Terhubung · '+fmt(Math.round((Date.now()-k.t0)/1000))),1000);setStatus('Terhubung · 00:00')}
+    if(pc.connectionState==='failed'||pc.connectionState==='closed')endCall('ended');
+  };
+}
+function pushCand(k,field,c){k.chain=k.chain.then(()=>k.ref.update({[field]:firebase.firestore.FieldValue.arrayUnion(c.toJSON())})).catch(()=>{})}
+async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Izin mikrofon dibutuhkan untuk menelepon');return null}}
+async function startCall(o){
+  if(cur||incoming)return;
+  if(!window.RTCPeerConnection||!navigator.mediaDevices){toast('Browser ini belum mendukung panggilan');return}
+  const stream=await getMic();if(!stream)return;
+  const peer=users[o]||{name:'Pengguna'},pc=new RTCPeerConnection(ice()),ref=db.collection('calls').doc();
+  const k=cur={pc,ref,stream,peer,role:'out',o,n:0,chain:Promise.resolve(),t0:0};
+  callUI(peer,'Memanggil…','out');
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream));wirePc(k);
+  pc.onicecandidate=e=>{if(e.candidate)pushCand(k,'callerCand',e.candidate)};
+  try{
+    await pc.setLocalDescription(await pc.createOffer());
+    k.chain=ref.set({from:uid,to:o,state:'ringing',offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},callerCand:[],calleeCand:[],ts:Date.now()});
+    await k.chain;
+  }catch(e){toast('Panggilan gagal: '+(e.code||e.message));finishCall('ended');return}
+  k.unsub=ref.onSnapshot(onCallDoc,()=>{});
+  k.timeout=setTimeout(()=>{if(cur===k&&!k.rd)endCall('missed')},45000);
+}
+function onCallDoc(snap){
+  const k=cur;if(!k||!snap.exists)return;const d=snap.data();
+  if(k.role==='out'&&d.answer&&!k.rd){k.rd=k.pc.setRemoteDescription(d.answer);k.rd.catch(()=>{});setStatus('Menyambungkan…')}
+  const list=(k.role==='out'?d.calleeCand:d.callerCand)||[];
+  if(k.rd&&list.length>k.n){const add=list.slice(k.n);k.n=list.length;k.rd.then(()=>add.forEach(c=>k.pc.addIceCandidate(c).catch(()=>{}))).catch(()=>{})}
+  if(d.state==='declined'||d.state==='ended'||d.state==='missed')finishCall(d.state);
+}
+function endCall(state){const k=cur;if(!k)return;k.ref.update({state}).catch(()=>{});finishCall(state)}
+function finishCall(state){
+  const k=cur;if(!k)return;cur=null;
+  clearTimeout(k.timeout);clearInterval(k.timer);if(k.unsub)k.unsub();
+  try{k.stream.getTracks().forEach(t=>t.stop());k.pc.close()}catch(e){}
+  const a=$('#ra');if(a)a.remove();const o=$('#call');if(o)o.remove();ringStop();
+  if(k.role==='out'){
+    const sec=k.t0?Math.round((Date.now()-k.t0)/1000):0;
+    db.collection('msgs').add({chat:dmId(k.o),from:uid,text:sec?'📞 Panggilan suara · '+fmt(sec):'📞 Panggilan tidak terjawab',ts:Date.now()}).catch(()=>{});
+  }
+}
+function listenCalls(){
+  db.collection('calls').where('to','==',uid).where('state','==','ringing').onSnapshot(sn=>{
+    sn.docChanges().forEach(ch=>{
+      const d=ch.doc.data();
+      if(ch.type==='added'){
+        if(Date.now()-d.ts>50000)return;
+        if(cur||incoming){ch.doc.ref.update({state:'declined'}).catch(()=>{});return}
+        incoming={id:ch.doc.id,ref:ch.doc.ref,d};
+        const peer=users[d.from]||{name:'Pengguna'};
+        callUI(peer,'Panggilan suara masuk','in');ringStart();pop(peer.name||'Pengguna','Panggilan suara masuk','call');
+      }else if(ch.type==='removed'&&incoming&&incoming.id===ch.doc.id)dismissIncoming();
+    });
+  },()=>{});
+}
+function dismissIncoming(){incoming=null;ringStop();const o=$('#call');if(o)o.remove()}
+function declineCall(){const inc=incoming;if(!inc)return;inc.ref.update({state:'declined'}).catch(()=>{});dismissIncoming()}
+async function acceptCall(){
+  const inc=incoming;if(!inc)return;ringStop();
+  const stream=await getMic();if(!stream){declineCall();return}
+  incoming=null;
+  const peer=users[inc.d.from]||{name:'Pengguna'},pc=new RTCPeerConnection(ice());
+  const k=cur={pc,ref:inc.ref,stream,peer,role:'in',n:0,chain:Promise.resolve(),t0:0};
+  callUI(peer,'Menyambungkan…','live');
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream));wirePc(k);
+  pc.onicecandidate=e=>{if(e.candidate)pushCand(k,'calleeCand',e.candidate)};
+  try{
+    k.rd=pc.setRemoteDescription(inc.d.offer);await k.rd;
+    await pc.setLocalDescription(await pc.createAnswer());
+    await inc.ref.update({answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},state:'active'});
+  }catch(e){toast('Panggilan gagal: '+(e.code||e.message));finishCall('ended');return}
+  k.unsub=inc.ref.onSnapshot(onCallDoc,()=>{});
 }
 init();
