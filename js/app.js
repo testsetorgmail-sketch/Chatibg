@@ -4,7 +4,7 @@ const COLORS=['#00a884','#1f7aec','#8e44ad','#e67e22','#d63031','#16a085','#e843
 let db,uid,me=null,users={},msgs=[],ready=false,screen='',tab='chats',filter='all',q='',openChat=null,reads={},tm;
 try{reads=JSON.parse(localStorage.getItem('rc_reads')||'{}')}catch(e){}
 function saveReads(){try{localStorage.setItem('rc_reads',JSON.stringify(reads))}catch(e){}}
-const P={chat:'<path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5Z"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14.2c2.2.2 3.6 1.7 4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',back:'<path d="M15 5l-7 7 7 7"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',userplus:'<circle cx="9" cy="8" r="3.5"/><path d="M3 19c.7-3.3 3-5 6-5s5.3 1.7 6 5M18 8v6M15 11h6"/>',clip:'<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/>',send:'<path d="M21 3 3 10.5l7 2.5 2.5 7L21 3ZM10 13 21 3"/>'};
+const P={chat:'<path d="M20.5 11.5a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5Z"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14.2c2.2.2 3.6 1.7 4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',back:'<path d="M15 5l-7 7 7 7"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',userplus:'<circle cx="9" cy="8" r="3.5"/><path d="M3 19c.7-3.3 3-5 6-5s5.3 1.7 6 5M18 8v6M15 11h6"/>',clip:'<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/>',send:'<path d="M21 3 3 10.5l7 2.5 2.5 7L21 3ZM10 13 21 3"/>'};
 function ico(k){const s=h('span','i');s.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P[k]+'</svg>';return s}
 function ib(k,c){const b=h('button','ic'+(c?' '+c:''));b.append(ico(k));return b}
 function logo(){const d=h('div','logo');d.innerHTML='<svg viewBox="0 0 96 96" width="92" height="92"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cf2a0"/><stop offset="1" stop-color="#0ea5a0"/></linearGradient></defs><path d="M48 8C72 8 88 26 88 46S72 84 48 84c-5 0-9-.8-13-2.2L14 88l6-18C13 63 8 55 8 46 8 26 24 8 48 8Z" fill="url(#lg)"/><g fill="#fff"><circle cx="32" cy="46" r="5"><animate attributeName="r" values="5;7;5" dur="1.6s" repeatCount="indefinite"/></circle><circle cx="48" cy="46" r="5"><animate attributeName="r" values="5;7;5" dur="1.6s" begin=".25s" repeatCount="indefinite"/></circle><circle cx="64" cy="46" r="5"><animate attributeName="r" values="5;7;5" dur="1.6s" begin=".5s" repeatCount="indefinite"/></circle></g></svg>';return d}
@@ -66,7 +66,7 @@ function buildMain(){
   screen='main';app.textContent='';
   const top=h('div','top'),pl=ib('plus','plus');
   pl.onclick=plusMenu;
-  top.append(ib('more'),pl);
+  const mo=ib('more');mo.onclick=moreMenu;top.append(mo,pl);
   const t=h('h1');t.id='ttl';
   const sb=h('input','sb');sb.id='sb';sb.placeholder='Cari obrolan';sb.value=q;sb.oninput=()=>{q=sb.value.toLowerCase();fillBody()};
   const chips=h('div','chips');chips.id='chips';
@@ -202,7 +202,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 let AC=null;
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,ac,{passive:true}));
-function tone(f,t0,d,v){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+Math.max(.03,d-.05));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)}
+function tone(f,t0,d,v){if(S&&S.sound===false)return;const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+Math.max(.03,d-.05));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)}
 function beep(){tone(880,0,.1,.12);tone(1175,.12,.14,.12)}
 function showSys(t,b,tag){
   const o={body:b,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png',renotify:true,vibrate:[300,150,300],requireInteraction:tag==='call'};
@@ -364,6 +364,80 @@ function createGroup(){
   };
   o.onclick=e=>{if(e.target===o)o.remove()};
   box.append(h('h2',null,'Buat grup'),nm,h('div','tm','Pilih anggota dari kontak'),list,err,btn);o.append(box);document.body.append(o);
+}
+/* ===== Pengaturan: font emoji, font huruf, ukuran, tema, bunyi ===== */
+let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('rc_set')||'{}'))}catch(e){}
+const TEXTF={inter:['Inter','Inter:wght@400;600;700'],poppins:['Poppins','Poppins:wght@400;600;700'],nunito:['Nunito','Nunito:wght@400;600;800'],jakarta:['Plus Jakarta Sans','Plus+Jakarta+Sans:wght@400;600;700'],lora:['Lora','Lora:wght@400;600;700']};
+function loadCss(fam){const href='https://fonts.googleapis.com/css2?family='+fam+'&display=swap';if(document.querySelector('link[data-f="'+fam+'"]'))return;const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.dataset.f=fam;document.head.append(l)}
+function applySettings(){
+  const root=document.documentElement,fam=[];
+  if(S.font==='file')fam.push('"RCText"');
+  else if(TEXTF[S.font]){loadCss(TEXTF[S.font][1]);fam.push('"'+TEXTF[S.font][0]+'"')}
+  fam.push('-apple-system','system-ui','"Segoe UI"','Roboto');
+  if(S.emoji==='file')fam.push('"RCEmoji"');
+  else if(S.emoji==='noto'){loadCss('Noto+Color+Emoji');fam.push('"Noto Color Emoji"')}
+  fam.push('sans-serif');
+  root.style.setProperty('--ff',fam.join(','));
+  root.style.setProperty('--bs',{small:'14px',normal:'15.5px',large:'18px'}[S.size]||'15.5px');
+  if(S.theme==='light'||S.theme==='dark')root.setAttribute('data-theme',S.theme);else root.removeAttribute('data-theme');
+}
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('rc',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function fput(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function fget(k){const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function addFont(name,buf){
+  const ff=new FontFace(name,buf);await ff.load();
+  const old=[];document.fonts.forEach(f=>{if(f.family===name||f.family==='"'+name+'"')old.push(f)});old.forEach(f=>document.fonts.delete(f));
+  document.fonts.add(ff);
+}
+async function loadFont(kind,file){
+  const buf=await file.arrayBuffer();
+  await addFont(kind==='emoji'?'RCEmoji':'RCText',buf);
+  try{await fput(kind,buf)}catch(e){}
+  if(kind==='emoji'){S.emoji='file';S.eName=file.name}else{S.font='file';S.fName=file.name}
+}
+applySettings();
+(async()=>{
+  for(const k of ['emoji','text']){
+    if((k==='emoji'&&S.emoji==='file')||(k==='text'&&S.font==='file')){
+      try{const b=await fget(k);if(b)await addFont(k==='emoji'?'RCEmoji':'RCText',b)}catch(e){}
+    }
+  }
+  applySettings();
+})();
+function moreMenu(){
+  const o=h('div','sheet'),box=h('div','sc');
+  const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=()=>{o.remove();f()};return b};
+  box.append(item('gear','Pengaturan',settings),item('user','Profil saya',()=>{tab='profile';buildMain()}));
+  o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
+}
+function settings(){
+  const o=h('div','sheet'),box=h('div','sc');
+  const save=()=>{try{localStorage.setItem('rc_set',JSON.stringify(S))}catch(e){}applySettings()};
+  const wrap=r=>{r.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:6px 0;overflow:visible'};
+  const sec=(title,opts,get,set,kind)=>{
+    const w=h('div','sg'),row=h('div');wrap(row);w.append(h('div','tm',title),row);
+    opts.forEach(([k,l])=>{const c=h('button','chip'+(get()===k?' on':''),l);c.onclick=()=>{set(k);save();[...row.querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===c))};row.append(c)});
+    if(kind){
+      const fi=h('input'),has=kind==='emoji'?S.eName:S.fName;
+      fi.type='file';fi.accept='.ttf,.otf,.woff,.woff2';fi.hidden=true;
+      const c=h('button','chip'+((kind==='emoji'?S.emoji:S.font)==='file'?' on':''),has?'File: '+has.slice(0,18):'Dari file…');
+      c.onclick=()=>fi.click();
+      fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;c.textContent='Memuat…';try{await loadFont(kind,f);save();[...row.querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===c));c.textContent='File: '+f.name.slice(0,18)}catch(e){c.textContent='Gagal memuat file'}};
+      row.append(c,fi);
+    }
+    return w;
+  };
+  box.append(h('h2',null,'Pengaturan'));
+  box.append(h('div','pvw','Contoh: Halo, apa kabar? 😀❤️👍🔥'));
+  box.append(sec('Font emoji',[['system','Bawaan perangkat'],['noto','Noto Color Emoji']],()=>S.emoji,k=>{S.emoji=k},'emoji'));
+  box.append(sec('Font huruf',[['system','Bawaan perangkat'],['inter','Inter'],['poppins','Poppins'],['nunito','Nunito'],['jakarta','Plus Jakarta Sans'],['lora','Lora']],()=>S.font,k=>{S.font=k},'text'));
+  box.append(sec('Ukuran teks pesan',[['small','Kecil'],['normal','Normal'],['large','Besar']],()=>S.size,k=>{S.size=k}));
+  box.append(sec('Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k}));
+  box.append(sec('Bunyi pesan dan dering',[['on','Hidup'],['off','Mati']],()=>S.sound?'on':'off',k=>{S.sound=k==='on'}));
+  box.append(h('div','tm','File font hanya disimpan di perangkat ini dan tidak diunggah ke mana pun.'));
+  const ok=h('button','btn','Selesai');ok.onclick=()=>o.remove();box.append(ok);
+  o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 init();
