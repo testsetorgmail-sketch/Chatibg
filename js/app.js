@@ -84,7 +84,9 @@ function fillBody(){
   const b=$('#body');if(!b)return;b.textContent='';
   $('#sb').style.display=$('#chips').style.display=tab==='chats'?'':'none';
   $('#ttl').textContent=tab==='chats'?me.name:tab==='contacts'?'Kontak':'Profil';
-  if(tab==='chats')listChats(b);else if(tab==='contacts')listContacts(b);else{const f=h('div','form');form(f,me,'Simpan',d=>db.doc('users/'+uid).set(d).then(()=>{$('#ttl').textContent=d.name}));b.append(f)}
+  if(tab==='chats')listChats(b);else if(tab==='contacts')listContacts(b);else{const f=h('div','form');form(f,me,'Simpan',d=>db.doc('users/'+uid).set(d).then(()=>{$('#ttl').textContent=d.name}));const tb=h('button','mini ghost','Tes notifikasi');tb.style.alignSelf='center';
+    tb.onclick=async()=>{if(!('Notification' in window)){tb.textContent='Browser ini tidak mendukung';return}let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){tb.textContent='Izin notifikasi ditolak';return}showSys('RafChat','Notifikasi berhasil ✓','test');tb.textContent='Terkirim, cek bilah notifikasi'};
+    f.append(tb);b.append(f)}
   updBadge();
 }
 function rowEl(info,line,time,un,go){
@@ -196,13 +198,17 @@ async function sendMedia(f){
 let baseTs=null,notified=new Set(),missed=0;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
+function showSys(t,b,tag){
+  const o={body:b,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png',renotify:true};
+  const sw=navigator.serviceWorker?Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(j,2500))]):Promise.reject();
+  sw.then(r=>r.showNotification(t,o)).catch(()=>{try{new Notification(t,o)}catch(e){}});
+}
 function pop(t,b,tag){
   if(document.visibilityState==='visible'){beep();return}
   missed++;document.title='('+missed+') RafChat';
   if(navigator.vibrate)navigator.vibrate(120);
   if(!('Notification' in window)||Notification.permission!=='granted')return;
-  const o={body:b,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png',renotify:true};
-  (navigator.serviceWorker?navigator.serviceWorker.ready:Promise.reject()).then(r=>r.showNotification(t,o)).catch(()=>{try{new Notification(t,o)}catch(e){}});
+  showSys(t,b,tag);
 }
 function checkNew(){
   if(baseTs===null){baseTs=msgs.reduce((a,m)=>Math.max(a,m.ts||0),0);return}
