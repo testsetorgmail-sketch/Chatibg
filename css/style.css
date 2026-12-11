@@ -193,8 +193,7 @@ body{background:var(--wall0,#e4e6e9)}
 .tg.on{background:var(--g)}
 .tg.on .kn{transform:translateX(20px)}
 
-
-/* RafChat: tombol galeri foto dan lampiran file */
+/* RafChat upload controls: gallery + file attachment */
 .cp .at {
   flex: 0 0 44px;
   width: 44px;
@@ -203,7 +202,12 @@ body{background:var(--wall0,#e4e6e9)}
   display: grid;
   place-items: center;
   border-radius: 50%;
+  background: var(--glass);
+  border: 1px solid var(--gb);
+  color: var(--tx);
+  box-shadow: none;
 }
+.cp .at .i { display: grid; place-items: center; }
 .cp .at svg { width: 23px; height: 23px; }
 .file-card {
   display: flex;
