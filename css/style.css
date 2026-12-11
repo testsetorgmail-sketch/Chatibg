@@ -193,48 +193,34 @@ body{background:var(--wall0,#e4e6e9)}
 .tg.on{background:var(--g)}
 .tg.on .kn{transform:translateX(20px)}
 
-/* =====================================
-   RAFCHAT — SCROLL REVEAL
-===================================== */
-
-.scroll-reveal {
-    opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(.985);
-    filter: blur(3px);
-
-    transition:
-        opacity .55s ease,
-        transform .55s cubic-bezier(.2,.75,.25,1),
-        filter .55s ease;
-
-    transition-delay: var(--reveal-delay, 0ms);
-    will-change: opacity, transform;
+/* Lampiran chat: tombol galeri dan peniti */
+.cp .at{
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  color:var(--tx);
+  background:var(--glass);
+  border:1px solid var(--gb);
+  box-shadow:none;
 }
-
-.scroll-reveal.is-visible {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
+.cp .at .i{display:grid;place-items:center}
+.cp .at svg{width:23px;height:23px}
+.file-card{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:min(270px,70vw);
+  padding:10px 12px;
+  border-radius:13px;
+  background:rgba(120,140,150,.13);
+  color:inherit;
+  text-decoration:none;
+  overflow:hidden;
 }
-
-/* Optimasi HP */
-
-@media (max-width: 600px) {
-    .scroll-reveal {
-        transform: translate3d(0, 16px, 0);
-        transition-duration: .45s;
-    }
-}
-
-/* Aksesibilitas */
-
-@media (prefers-reduced-motion: reduce) {
-    .scroll-reveal,
-    .scroll-reveal.is-visible {
-        opacity: 1;
-        transform: none;
-        filter: none;
-        transition: none;
-        will-change: auto;
-    }
-}
+.file-ico{font-size:23px}
+.file-meta{font-size:13px;font-weight:600;overflow-wrap:anywhere;flex:1}
+.file-size{font-size:11px;opacity:.7;white-space:nowrap}
