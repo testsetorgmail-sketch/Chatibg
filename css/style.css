@@ -192,3 +192,49 @@ body{background:var(--wall0,#e4e6e9)}
 .tg .kn{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
 .tg.on{background:var(--g)}
 .tg.on .kn{transform:translateX(20px)}
+
+/* =====================================
+   RAFCHAT — SCROLL REVEAL
+===================================== */
+
+.scroll-reveal {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(.985);
+    filter: blur(3px);
+
+    transition:
+        opacity .55s ease,
+        transform .55s cubic-bezier(.2,.75,.25,1),
+        filter .55s ease;
+
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+.scroll-reveal.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+}
+
+/* Optimasi HP */
+
+@media (max-width: 600px) {
+    .scroll-reveal {
+        transform: translate3d(0, 16px, 0);
+        transition-duration: .45s;
+    }
+}
+
+/* Aksesibilitas */
+
+@media (prefers-reduced-motion: reduce) {
+    .scroll-reveal,
+    .scroll-reveal.is-visible {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        transition: none;
+        will-change: auto;
+    }
+}
