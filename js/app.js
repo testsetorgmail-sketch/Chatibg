@@ -260,7 +260,7 @@ function buildChat(){
   const send=()=>{const text=inp.value.trim();if(!text)return;inp.value='';inp.focus();db.collection('msgs').add(withReply({chat:openChat,from:uid,text,ts:Date.now()})).catch(e=>{inp.value=text;const u=$('#up');if(u){u.hidden=false;u.textContent='Pesan gagal terkirim: '+(e.code||e.message);setTimeout(()=>{u.hidden=true},7000)}})};
   sd.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
   const at=h('button','at'),fi=h('input'),up=h('div','up');fi.type='file';fi.accept='image/*,video/*';fi.hidden=true;up.id='up';up.hidden=true;
-  at.append(ico('clip'));at.onclick=()=>attachMenu(fi);fi.onchange=()=>{if(fi.files[0])sendMedia(fi.files[0]);fi.value=''};
+  at.append(ico('clip'));at.onclick=()=>attachMenu(fi);fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)captionBox(f,500,(cap)=>sendMedia(f,cap),true)};
   const mc=h('button','mc');mc.append(ico('mic'));mc.onclick=startVN;inp.id='msgin';
   const rpb=h('div','rpb');rpb.id='rpb';rpb.hidden=true;
   cp.append(at,inp,mc,sd,fi);app.append(hd,ms,up,rpb,cp);fillMsgs(true);
@@ -280,6 +280,7 @@ function bubble(m,info){
     else if(m.type==='image'){const im=h('img');im.src=m.url;im.alt='Foto';im.onclick=()=>zoom(m.url);im.onload=()=>{const e=$('#ms');if(e&&e.dataset.stick==='1')e.scrollTop=e.scrollHeight};b.append(im)}
     else{const v=h('video');v.src=m.url;v.controls=true;v.preload='metadata';v.playsInline=true;v.onloadedmetadata=()=>{const e=$('#ms');if(e&&e.dataset.stick==='1')e.scrollTop=e.scrollHeight};b.append(v)}
   }else b.append(document.createTextNode(m.text));
+  if(m.type&&m.type!=='audio'&&m.text)b.append(h('div','cap',m.text));
   const rc=rxEl(m);if(rc)b.append(rc);
   b.append(h('small',null,(stars[m.id]?'★ ':'')+tf(m.ts)+(mine?' ✓✓':'')));b.dataset.id=m.id||'';swipeReply(b,m);longPress(b,()=>selectMsg(m,b));return b;
 }
@@ -302,7 +303,24 @@ function fillMsgs(first){
 }
 function shrink(file,max,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 function cloud(cfg,kind,file,prog){return new Promise((ok,no)=>{const x=new XMLHttpRequest(),fd=new FormData();fd.append('file',file);fd.append('upload_preset',cfg.uploadPreset);x.open('POST','https://api.cloudinary.com/v1_1/'+cfg.cloudName+'/'+kind+'/upload');x.upload.onprogress=e=>{if(e.lengthComputable)prog(Math.round(e.loaded/e.total*100))};x.onload=()=>{try{const r=JSON.parse(x.responseText);if(x.status<300&&r.secure_url)ok(r.secure_url);else no(new Error((r.error&&r.error.message)||'Upload gagal'))}catch(e){no(new Error('Upload gagal'))}};x.onerror=()=>no(new Error('Jaringan bermasalah'));x.send(fd)})}
-async function sendMedia(f){
+/* ===== Dialog pratinjau + keterangan (caption) untuk foto, video, dokumen ===== */
+function captionBox(f,max,send,bg){
+  const o=h('div','sheet'),box=h('div','sc'),pvw=h('div','cpv'),ta=h('textarea','fld'),st=h('div','err'),btn=h('button','btn','Kirim');
+  let u=null;const done=()=>{if(u)URL.revokeObjectURL(u);o.remove()};
+  if(f.type.startsWith('image/')){u=URL.createObjectURL(f);const im=h('img');im.src=u;pvw.append(im)}
+  else if(f.type.startsWith('video/')){u=URL.createObjectURL(f);const v=h('video');v.src=u;v.controls=true;v.muted=true;v.playsInline=true;v.preload='metadata';pvw.append(v)}
+  else{const c=h('div','fcard'),ic=h('span','fic'),t=h('span','ftx');ic.append(ico('file'));t.append(h('span','fnm',String(f.name||'Dokumen').slice(0,80)),h('span','fsz',fmtSize(f.size||0)));c.append(ic,t);pvw.append(c)}
+  ta.placeholder='Tambahkan keterangan…';ta.maxLength=max;ta.rows=2;
+  btn.onclick=async()=>{
+    const cap=ta.value.trim();
+    if(bg){done();send(cap,()=>{});return}
+    btn.disabled=true;st.textContent='';
+    try{await send(cap,t=>{st.textContent=t});done()}catch(e){st.textContent=(e&&e.message)||'Gagal membagikan';btn.disabled=false}
+  };
+  box.append(h('h2',null,'Kirim'),pvw,ta,st,btn);
+  o.onclick=e=>{if(e.target===o)done()};o.append(box);document.body.append(o);
+}
+async function sendMedia(f,cap){
   const chat=openChat,cfg=window.CLOUDINARY||{},ok=!!(cfg.cloudName&&cfg.uploadPreset&&!/ISI_/.test(cfg.cloudName+cfg.uploadPreset));
   const st=$('#up'),say2=t=>{if(!st)return;st.hidden=!t;st.textContent=t||''};
   try{
@@ -317,7 +335,7 @@ async function sendMedia(f){
       if(f.size>40*1024*1024)throw new Error('Video maksimal 40 MB');
       type='video';url=await cloud(cfg,'video',f,p=>say2('Mengunggah video '+p+'%'));
     }else throw new Error('Hanya foto atau video');
-    await db.collection('msgs').add(withReply({chat,from:uid,text:'',type,url,ts:Date.now()}));
+    await db.collection('msgs').add(withReply({chat,from:uid,text:cap||'',type,url,ts:Date.now()}));
     say2('');
   }catch(e){say2(e.message||'Gagal mengunggah');setTimeout(()=>say2(''),4500)}
 }
@@ -377,12 +395,12 @@ async function openFile(m){
 function attachMenu(fi){
   const o=h('div','sheet'),box=h('div','sc'),df=h('input');
   df.type='file';df.hidden=true;document.body.append(df);
-  df.onchange=()=>{const f=df.files[0];df.remove();if(f)sendFile(f)};
+  df.onchange=()=>{const f=df.files[0];df.remove();if(f)captionBox(f,500,(cap)=>sendFile(f,cap),true)};
   const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=()=>{o.remove();f()};return b};
   box.append(item('image','Foto atau video',()=>fi.click()),item('file','Dokumen',()=>df.click()));
   o.onclick=e=>{if(e.target===o){o.remove();df.remove()}};o.append(box);document.body.append(o);
 }
-async function sendFile(f){
+async function sendFile(f,cap){
   const chat=openChat,cfg=window.CLOUDINARY||{},ok=!!(cfg.cloudName&&cfg.uploadPreset&&!/ISI_/.test(cfg.cloudName+cfg.uploadPreset));
   try{
     if(f.size>10*1048576)throw new Error('Dokumen maksimal 10 MB');
@@ -394,7 +412,7 @@ async function sendFile(f){
       url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
       if(!/^data:[\w.+-]+\/[\w.+-]+/.test(url))url=url.replace(/^data:[^;,]*/,'data:application/octet-stream');
     }
-    await db.collection('msgs').add(withReply({chat,from:uid,text:'',type:'file',url,name:f.name.slice(0,80),size:f.size,ts:Date.now()}));
+    await db.collection('msgs').add(withReply({chat,from:uid,text:cap||'',type:'file',url,name:f.name.slice(0,80),size:f.size,ts:Date.now()}));
     upStatus('');
   }catch(e){upStatus(e.message||'Gagal mengirim dokumen');setTimeout(()=>upStatus(''),4500)}
 }
@@ -915,6 +933,7 @@ function viewStories(order,ui){
     }
     const zone=h('div','svz');zone.onclick=e=>{const r=zone.getBoundingClientRect();if(e.clientX-r.left<r.width*.33)prev();else next()};
     o.append(body,pb,hd,zone);
+    if(s.type!=='text'&&s.text)o.append(h('div','svc',s.text));
   };
   show();
 }
@@ -925,13 +944,13 @@ function storyCreate(){
   const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=f;return b};
   const pick=(accept,fn)=>{
     const fi=h('input');fi.type='file';fi.accept=accept;fi.hidden=true;document.body.append(fi);
-    fi.onchange=async()=>{const f=fi.files[0];fi.remove();if(!f)return;st.textContent='Mengunggah…';try{await fn(f);o.remove();toast('Cerita dibagikan')}catch(e){st.textContent=(e&&e.message)||'Gagal membagikan'}};
+    fi.onchange=()=>{const f=fi.files[0];fi.remove();if(!f)return;o.remove();captionBox(f,200,async(cap,prog)=>{prog('Mengunggah…');await fn(f,cap,prog);toast('Cerita dibagikan')},false)};
     fi.click();
   };
   box.append(h('h2',null,'Buat cerita'),
-    item('camera','Foto',()=>pick('image/*',async f=>{let d=await shrink(f,720,.72);if(d.length>800000)d=await shrink(f,540,.6);await publishStory({type:'image',url:d})})),
+    item('camera','Foto',()=>pick('image/*',async(f,cap)=>{let d=await shrink(f,720,.72);if(d.length>800000)d=await shrink(f,540,.6);await publishStory({type:'image',url:d,text:cap})})),
     item('edit','Teks',()=>{o.remove();storyText()}));
-  box.append(item('video','Video',()=>pick('video/*',async f=>{if(!cloudOk)throw new Error('Cloudinary belum terbaca. Pastikan js/config.js sudah ter-deploy, lalu refresh (tarik ke bawah / hapus cache).');if(f.size>40*1048576)throw new Error('Video maksimal 40 MB');const url=await cloud(cfg,'video',f,p=>{st.textContent='Mengunggah video '+p+'%'});await publishStory({type:'video',url})})));
+  box.append(item('video','Video',()=>pick('video/*',async(f,cap,prog)=>{if(!cloudOk)throw new Error('Cloudinary belum terbaca. Pastikan js/config.js sudah ter-deploy, lalu refresh (tarik ke bawah / hapus cache).');if(f.size>40*1048576)throw new Error('Video maksimal 40 MB');const url=await cloud(cfg,'video',f,p=>prog('Mengunggah video '+p+'%'));await publishStory({type:'video',url,text:cap})})));
   box.append(st);o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
 function storyText(){
