@@ -97,7 +97,7 @@ function rowEl(info,line,time,un,go){
   mid.append(l1,l2);r.append(avatar(info),mid);r.onclick=go;return r;
 }
 function open(id){openChat=id;reads[id]=Date.now();saveReads();render()}
-function listChats(b){notifBanner(b);
+function listChats(b){notifBanner(b);if(gErr){const r=h('div','nb');r.append(h('span',null,'Grup tidak aktif: '+gErr));b.append(r)}
   const m=groups();
   let rows=Object.keys(m).map(id=>({id,l:m[id][0],un:unreadOf(m[id],id),info:chatInfo(id)}));
   rows=rows.filter(r=>(!q||r.info.name.toLowerCase().includes(q))&&(filter==='all'||(filter==='unread'&&r.un)||(filter==='group'&&r.info.group)));
@@ -333,8 +333,8 @@ async function acceptCall(){
   k.unsub=inc.ref.onSnapshot(onCallDoc,()=>{});
 }
 /* ===== Menu +, grup ===== */
-let myG={};
-function listenGroups(){db.collection('groups').where('members','array-contains',uid).onSnapshot(sn=>{myG={};sn.docs.forEach(x=>{myG[x.id]=x.data()});if(ready)render()},e=>toast('Grup tidak aktif: '+(e.code||e.message)))}
+let myG={},gErr='';
+function listenGroups(){db.collection('groups').where('members','array-contains',uid).onSnapshot(sn=>{gErr='';myG={};sn.docs.forEach(x=>{myG[x.id]=x.data()});if(ready)render()},e=>{gErr=e.code||e.message;toast('Grup tidak aktif: '+gErr);if(ready)render()})}
 function plusMenu(){
   const o=h('div','sheet'),box=h('div','sc');
   const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=()=>{o.remove();f()};return b};
@@ -357,7 +357,8 @@ function createGroup(){
     if(!pick.size){err.textContent='Pilih minimal 1 anggota';return}
     btn.disabled=true;err.textContent='';
     try{
-      const ref=await db.collection('groups').add({name,members:[uid].concat(Array.from(pick)),owner:uid,color:COLORS[Math.floor(Math.random()*COLORS.length)],ts:Date.now()});
+      const data={name,members:[uid].concat(Array.from(pick)),owner:uid,color:COLORS[Math.floor(Math.random()*COLORS.length)],ts:Date.now()};
+      const ref=await db.collection('groups').add(data);myG[ref.id]=data;
       o.remove();tab='chats';open('g:'+ref.id);
     }catch(e){err.textContent='Gagal: '+(e.code||e.message);btn.disabled=false}
   };
