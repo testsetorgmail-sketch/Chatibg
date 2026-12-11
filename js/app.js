@@ -372,7 +372,7 @@ function createGroup(){
 }
 /* ===== Pengaturan: font emoji, font huruf, ukuran, tema, bunyi ===== */
 let WALL='';
-let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:false,fs:false,fsAuto:true};
+let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:false,fs:false,fsAuto:true,lockBack:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rc_set')||'{}'))}catch(e){}
 const TEXTF={inter:['Inter','Inter:wght@400;600;700'],poppins:['Poppins','Poppins:wght@400;600;700'],nunito:['Nunito','Nunito:wght@400;600;800'],jakarta:['Plus Jakarta Sans','Plus+Jakarta+Sans:wght@400;600;700'],lora:['Lora','Lora:wght@400;600;700']};
 function loadCss(fam){const href='https://fonts.googleapis.com/css2?family='+fam+'&display=swap';if(document.querySelector('link[data-f="'+fam+'"]'))return;const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.dataset.f=fam;document.head.append(l)}
@@ -481,7 +481,8 @@ function settings(){
   const look=section('Tampilan');
   seg(look,'Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k});
   toggle(look,'Efek kaca (blur)','Lebih indah, tapi lebih berat di HP lama',()=>S.glass,v=>{S.glass=v});
-  toggle(look,'Ingat layar penuh','Saat dibuka lagi, ketuk layar sekali untuk kembali penuh',()=>S.fsAuto!==false,v=>{S.fsAuto=v});
+  toggle(look,'Ingat layar penuh','Hanya tombol layar penuh yang menutupnya; ketuk layar sekali untuk memulihkan',()=>S.fsAuto!==false,v=>{S.fsAuto=v});
+  toggle(look,'Kunci tombol kembali','Tombol kembali HP tidak menutup aplikasi (saat layar penuh atau terpasang)',()=>S.lockBack!==false,v=>{S.lockBack=v;if(v)armBack()});
   radios(section('Wallpaper'),[['gray','Abu-abu'],['green','Hijau lembut'],['blue','Biru lembut'],['abstract','Abstrak (animasi)']],'wall',
     {k:'photo',label:'Foto dari galeri',accept:'image/*',name:()=>S.wall==='photo'&&WALL?'terpilih':'',load:async f=>{const d=await shrink(f,1080,.7);await fput('wall',d);WALL=d;S.wall='photo'}});
   const txt=section('Teks');
@@ -576,7 +577,7 @@ function enterFs(){
 }
 function toggleFs(){
   const d=document;
-  if(inFs()){keepFs(false);(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+  if(inFs()){btnExit=true;setTimeout(()=>{btnExit=false},1200);keepFs(false);(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
   if(!enterFs()){toast('Layar penuh tidak didukung. Di iPhone: Bagikan > Tambah ke Layar Utama');return}
   keepFs(true);
 }
@@ -591,7 +592,22 @@ document.addEventListener('click',e=>{
 },true);
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
   const b=$('#fsb');if(b){b.textContent='';b.append(ico(inFs()?'exitfs':'fs'))}
-  if(!inFs())setTimeout(()=>{if(!inFs()&&document.visibilityState==='visible'&&Date.now()-shownAt>1500)keepFs(false)},600);
+  if(inFs()){if(!armedFs){armedFs=true;armBack()}}
+  else{armedFs=false;if(S.fs&&S.fsAuto!==false&&!btnExit&&document.visibilityState==='visible'){toast('Ketuk layar untuk kembali ke layar penuh');enterFs()}}
 }));
+/* ===== Kunci tombol kembali (layar penuh atau aplikasi terpasang) ===== */
+let btnExit=false,armedFs=false;
+function lockOn(){return S.lockBack!==false&&(inFs()||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)}
+function armBack(){try{history.pushState({rc:1},'')}catch(e){}}
+function backAction(){
+  const top=document.querySelector('.sheet,.zm');
+  if(top){top.remove();return}
+  if(document.getElementById('call'))return;
+  if(screen==='settings'){buildMain();return}
+  if(openChat){reads[openChat]=Date.now();saveReads();openChat=null;render();return}
+  if(screen==='main'&&tab!=='chats'){tab='chats';buildMain();return}
+}
+window.addEventListener('popstate',()=>{if(!lockOn())return;armBack();backAction()});
+if(lockOn())armBack();
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 init();
