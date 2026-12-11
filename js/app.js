@@ -52,7 +52,7 @@ function form(box,init,label,cb){
   fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;err.textContent='';try{photo=await squarePhoto(f,224,.8);paint()}catch(e){err.textContent=e.message}};
   n.oninput=paint;paint();
   btn.onclick=async()=>{const name=n.value.trim();if(name.length<2){err.textContent='Nama minimal 2 karakter';return}btn.disabled=true;err.textContent='';
-    try{await cb({uid,name,about:a.value.trim()||'Halo! Saya pakai RafChat',color,photo});err.textContent='Tersimpan ✓'}catch(e){err.textContent='Gagal menyimpan, coba lagi'}btn.disabled=false};
+    try{await cb({uid,name,about:a.value.trim()||'Halo! Saya pakai RafChat',color,photo});err.textContent='Tersimpan ✓'}catch(e){err.textContent='Gagal menyimpan: '+(e.code||e.message)}btn.disabled=false};
   pr.append(pick,del);box.append(av,pr,sw,n,a,btn,err,fi);
 }
 function onboard(){
@@ -140,7 +140,7 @@ function buildChat(){
   hd.append(bk,avatar(info),nm);
   const ms=h('div');ms.id='ms';
   const cp=h('div','cp'),inp=h('input'),sd=h('button');sd.append(ico('send'));inp.placeholder='Ketik pesan';inp.maxLength=1000;inp.autocomplete='off';
-  const send=()=>{const text=inp.value.trim();if(!text)return;inp.value='';inp.focus();db.collection('msgs').add({chat:openChat,from:uid,text,ts:Date.now()}).catch(()=>{inp.value=text})};
+  const send=()=>{const text=inp.value.trim();if(!text)return;inp.value='';inp.focus();db.collection('msgs').add({chat:openChat,from:uid,text,ts:Date.now()}).catch(e=>{inp.value=text;const u=$('#up');if(u){u.hidden=false;u.textContent='Pesan gagal terkirim: '+(e.code||e.message);setTimeout(()=>{u.hidden=true},7000)}})};
   sd.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
   const at=h('button','at'),fi=h('input'),up=h('div','up');fi.type='file';fi.accept='image/*,video/*';fi.hidden=true;up.id='up';up.hidden=true;
   at.append(ico('clip'));at.onclick=()=>fi.click();fi.onchange=()=>{if(fi.files[0])sendMedia(fi.files[0]);fi.value=''};
