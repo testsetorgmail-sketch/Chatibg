@@ -7,6 +7,9 @@ Aplikasi chat web bergaya WhatsApp dengan tampilan modern (efek kaca, latar abst
 - Daftar obrolan: pencarian, filter (Semua, Belum dibaca, Grup), badge belum dibaca
 - Grup Umum dan chat pribadi lewat tab Kontak
 - Tab Obrolan, Kontak, dan Profil (profil bisa diedit)
+- Suara pesan ala iPhone: "swoosh" saat kirim, lonceng tiga nada saat terima (bisa dimatikan di Pengaturan > Bunyi)
+- Caption (keterangan) untuk foto/video di obrolan dan di status/cerita
+- Animasi bounce halus saat membuka obrolan
 
 ## Struktur
 ```
