@@ -22,7 +22,7 @@ function groups(){const map={general:[]};msgs.forEach(m=>{if(m.chat==='general'|
 let myC=[];
 function saveContacts(list){return db.doc('contacts/'+uid).set({list:Array.from(new Set(list))})}
 function init(){
-  tm=setTimeout(()=>{if(!ready)say('Gagal terhubung. Muat ulang halaman.')},12000);
+  tm=setTimeout(()=>{if(!ready)say('Koneksi lambat atau diblokir. Ganti jaringan (Wi-Fi atau data seluler), lalu muat ulang halaman.')},20000);
   Promise.all([claude.use('user'),claude.use('db')]).then(async([u,d])=>{
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
     db=d;uid=await u.id();
