@@ -270,3 +270,8 @@ textarea.fld{resize:none}
 @keyframes ctxbounce{0%{scale:.94}45%{scale:1.07}70%{scale:.98}100%{scale:1}}
 @keyframes rxin{from{opacity:0;transform:translateY(14px) scale(.4)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.b,.ctx,.ctxg,.ctxbg,.rbar button{animation:none!important;transition:none}}
+
+/* ===== Teks tidak bisa diblok/disorot (kecuali kolom ketik) ===== */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none}
