@@ -1,16 +1,11 @@
 /* Backend Firebase (Firestore + Anonymous Auth) untuk RafChat.
-   Isi firebaseConfig dengan data dari Firebase Console (Project settings > Your apps > Web). */
-const firebaseConfig = {
-  apiKey: "ISI_API_KEY",
-  authDomain: "ISI_PROJECT.firebaseapp.com",
-  projectId: "ISI_PROJECT_ID",
-  appId: "ISI_APP_ID"
-};
+   Kunci proyek ada di js/firebase-config.js, jadi file ini aman ditimpa saat update. */
 
 (function () {
   try {
-  if (/ISI_/.test(JSON.stringify(firebaseConfig))) throw new Error('firebaseConfig belum diisi');
-  firebase.initializeApp(firebaseConfig);
+  var cfg = window.firebaseConfig || {};
+  if (!cfg.apiKey || /ISI_/.test(JSON.stringify(cfg))) throw new Error('firebase-config.js belum diisi');
+  firebase.initializeApp(cfg);
   var db = firebase.firestore();
   // Beberapa jaringan memblokir WebSocket; mode ini otomatis beralih ke long-polling.
   db.settings({ experimentalAutoDetectLongPolling: true });
