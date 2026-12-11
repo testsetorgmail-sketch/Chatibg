@@ -264,14 +264,14 @@ async function startCall(o){
   if(!window.RTCPeerConnection||!navigator.mediaDevices){toast('Browser ini belum mendukung panggilan');return}
   const stream=await getMic();if(!stream)return;
   const peer=users[o]||{name:'Pengguna'},pc=new RTCPeerConnection(ice()),ref=db.collection('calls').doc();
-  const k=cur={pc,ref,stream,peer,role:'out',o,n:0,chain:Promise.resolve(),t0:0};
+  let go;const k=cur={pc,ref,stream,peer,role:'out',o,n:0,chain:new Promise(r=>{go=r}),t0:0};
   callUI(peer,'Memanggil…','out');
   stream.getTracks().forEach(t=>pc.addTrack(t,stream));wirePc(k);
   pc.onicecandidate=e=>{if(e.candidate)pushCand(k,'callerCand',e.candidate)};
   try{
     await pc.setLocalDescription(await pc.createOffer());
-    k.chain=ref.set({from:uid,to:o,state:'ringing',offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},callerCand:[],calleeCand:[],ts:Date.now()});
-    await k.chain;
+    await ref.set({from:uid,to:o,state:'ringing',offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},callerCand:[],calleeCand:[],ts:Date.now()});
+    go();
   }catch(e){toast('Panggilan gagal: '+(e.code||e.message));finishCall('ended');return}
   k.unsub=ref.onSnapshot(onCallDoc,()=>{});
   k.timeout=setTimeout(()=>{if(cur===k&&!k.rd)endCall('missed')},45000);
@@ -299,14 +299,14 @@ function listenCalls(){
     sn.docChanges().forEach(ch=>{
       const d=ch.doc.data();
       if(ch.type==='added'){
-        if(Date.now()-d.ts>50000)return;
+        if(Date.now()-d.ts>120000)return;
         if(cur||incoming){ch.doc.ref.update({state:'declined'}).catch(()=>{});return}
         incoming={id:ch.doc.id,ref:ch.doc.ref,d};
         const peer=users[d.from]||{name:'Pengguna'};
         callUI(peer,'Panggilan suara masuk','in');ringStart();pop(peer.name||'Pengguna','Panggilan suara masuk','call');
       }else if(ch.type==='removed'&&incoming&&incoming.id===ch.doc.id)dismissIncoming();
     });
-  },()=>{});
+  },e=>toast('Telepon masuk tidak aktif: '+(e.code||e.message)));
 }
 function dismissIncoming(){incoming=null;ringStop();const o=$('#call');if(o)o.remove()}
 function declineCall(){const inc=incoming;if(!inc)return;inc.ref.update({state:'declined'}).catch(()=>{});dismissIncoming()}
