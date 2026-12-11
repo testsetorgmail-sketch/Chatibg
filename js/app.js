@@ -365,4 +365,5 @@ function createGroup(){
   o.onclick=e=>{if(e.target===o)o.remove()};
   box.append(h('h2',null,'Buat grup'),nm,h('div','tm','Pilih anggota dari kontak'),list,err,btn);o.append(box);document.body.append(o);
 }
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 init();
