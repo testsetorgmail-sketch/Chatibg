@@ -366,7 +366,8 @@ function createGroup(){
   box.append(h('h2',null,'Buat grup'),nm,h('div','tm','Pilih anggota dari kontak'),list,err,btn);o.append(box);document.body.append(o);
 }
 /* ===== Pengaturan: font emoji, font huruf, ukuran, tema, bunyi ===== */
-let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:''};
+let WALL='';
+let S={emoji:'system',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rc_set')||'{}'))}catch(e){}
 const TEXTF={inter:['Inter','Inter:wght@400;600;700'],poppins:['Poppins','Poppins:wght@400;600;700'],nunito:['Nunito','Nunito:wght@400;600;800'],jakarta:['Plus Jakarta Sans','Plus+Jakarta+Sans:wght@400;600;700'],lora:['Lora','Lora:wght@400;600;700']};
 function loadCss(fam){const href='https://fonts.googleapis.com/css2?family='+fam+'&display=swap';if(document.querySelector('link[data-f="'+fam+'"]'))return;const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.dataset.f=fam;document.head.append(l)}
@@ -381,7 +382,17 @@ function applySettings(){
   root.style.setProperty('--ff',fam.join(','));
   root.style.setProperty('--bs',{small:'14px',normal:'15.5px',large:'18px'}[S.size]||'15.5px');
   if(S.theme==='light'||S.theme==='dark')root.setAttribute('data-theme',S.theme);else root.removeAttribute('data-theme');
+  const dark=S.theme==='dark'||(S.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const pal={gray:['#e4e6e9','#16171a'],green:['#dcebe2','#0f1a14'],blue:['#dce6f1','#0f161d']}[S.wall]||['#e4e6e9','#16171a'];
+  root.style.setProperty('--wall0',dark?pal[1]:pal[0]);
+  root.style.setProperty('--ov',dark?'rgba(0,0,0,.55)':'rgba(255,255,255,.55)');
+  const photo=S.wall==='photo'&&!!WALL;
+  root.setAttribute('data-wall',S.wall==='abstract'?'abstract':photo?'photo':'solid');
+  if(S.glass)root.removeAttribute('data-lite');else root.setAttribute('data-lite','');
+  const bg=document.getElementById('bgx');
+  if(bg){if(photo){bg.style.backgroundImage='url("'+WALL+'")';bg.classList.add('ph')}else{bg.style.backgroundImage='';bg.classList.remove('ph')}}
 }
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applySettings())}catch(e){}
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('rc',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function fput(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function fget(k){const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
@@ -422,6 +433,7 @@ applySettings();
       try{const b=await fget(k);if(b)await addFont(k==='emoji'?'RCEmoji':'RCText',b)}catch(e){}
     }
   }
+  if(S.wall==='photo'){try{WALL=(await fget('wall'))||''}catch(e){}}
   applySettings();
 })();
 function moreMenu(){
@@ -453,6 +465,12 @@ function settings(){
   box.append(sec('Font huruf',[['system','Bawaan perangkat'],['inter','Inter'],['poppins','Poppins'],['nunito','Nunito'],['jakarta','Plus Jakarta Sans'],['lora','Lora']],()=>S.font,k=>{S.font=k},'text'));
   box.append(sec('Ukuran teks pesan',[['small','Kecil'],['normal','Normal'],['large','Besar']],()=>S.size,k=>{S.size=k}));
   box.append(sec('Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k}));
+  const ww=sec('Wallpaper',[['gray','Abu-abu'],['green','Hijau lembut'],['blue','Biru lembut'],['abstract','Abstrak (animasi)']],()=>S.wall,k=>{S.wall=k});
+  const wrow=ww.children[1],wfi=h('input'),wc=h('button','chip'+(S.wall==='photo'?' on':''),'Foto dari galeri…');
+  wfi.type='file';wfi.accept='image/*';wfi.hidden=true;wc.onclick=()=>wfi.click();
+  wfi.onchange=async()=>{const f=wfi.files[0];wfi.value='';if(!f)return;wc.textContent='Memuat…';try{const d=await shrink(f,1080,.7);await fput('wall',d);WALL=d;S.wall='photo';save();[...wrow.querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===wc));wc.textContent='Foto dipilih'}catch(e){wc.textContent='Gagal memuat foto'}};
+  wrow.append(wc,wfi);box.append(ww);
+  box.append(sec('Efek kaca (blur)',[['off','Mati (ringan)'],['on','Hidup']],()=>S.glass?'on':'off',k=>{S.glass=k==='on'}));
   box.append(sec('Bunyi pesan dan dering',[['on','Hidup'],['off','Mati']],()=>S.sound?'on':'off',k=>{S.sound=k==='on'}));
   box.append(h('div','tm','File font hanya disimpan di perangkat ini dan tidak diunggah ke mana pun.'));
   const ok=h('button','btn','Selesai');ok.onclick=()=>o.remove();box.append(ok);
