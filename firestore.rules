@@ -50,12 +50,29 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow delete: if request.auth != null && resource.data.from == request.auth.uid;
       allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
-        && request.resource.data.reactions is map;
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            && request.resource.data.reactions is map)
+          // Sekali lihat: penerima (bukan pengirim) hanya boleh menambah uid-nya sendiri
+          // ke viewedBy; di chat pribadi ia juga boleh menghapus url setelah dibuka.
+          || (resource.data.get('once', false) == true
+              && resource.data.from != request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedBy', 'url'])
+              && request.resource.data.viewedBy.diff(resource.data.get('viewedBy', {})).affectedKeys().hasOnly([request.auth.uid])
+              && request.resource.data.viewedBy[request.auth.uid] is number
+              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['url'])
+                  || (!('url' in request.resource.data)
+                      && resource.data.chat != 'general'
+                      && !resource.data.chat.matches('g:.*')
+                      && request.auth.uid in resource.data.chat.split('[|]'))))
+        );
       allow create: if request.auth != null
         && request.resource.data.from == request.auth.uid
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1000
+        && (!('once' in request.resource.data)
+            || (request.resource.data.once == true
+                && request.resource.data.type in ['image', 'video']))
         && (!('url' in request.resource.data)
             || (request.resource.data.url is string && request.resource.data.url.size() < 900000))
         && (!('reply' in request.resource.data)
