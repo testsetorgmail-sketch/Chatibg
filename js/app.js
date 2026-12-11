@@ -67,7 +67,7 @@ function buildMain(){
   screen='main';app.textContent='';
   const top=h('div','top'),pl=ib('plus','plus');
   pl.onclick=plusMenu;
-  const mo=ib('more');mo.onclick=moreMenu;const fsb=ib('fs');fsb.id='fsb';fsb.onclick=toggleFs;const rg=h('div');rg.style.cssText='display:flex;gap:10px';rg.append(fsb,pl);top.append(mo,rg);
+  const mo=ib('more');mo.onclick=moreMenu;const fsb=ib(S.fs?'exitfs':'fs');fsb.id='fsb';fsb.onclick=toggleFs;const rg=h('div');rg.style.cssText='display:flex;gap:10px';rg.append(fsb,pl);top.append(mo,rg);
   const t=h('h1');t.id='ttl';
   const sb=h('input','sb');sb.id='sb';sb.placeholder='Cari obrolan';sb.value=q;sb.oninput=()=>{q=sb.value.toLowerCase();fillBody()};
   const chips=h('div','chips');chips.id='chips';
@@ -481,7 +481,7 @@ function settings(){
   const look=section('Tampilan');
   seg(look,'Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k});
   toggle(look,'Efek kaca (blur)','Lebih indah, tapi lebih berat di HP lama',()=>S.glass,v=>{S.glass=v});
-  toggle(look,'Ingat layar penuh','Hanya tombol layar penuh yang menutupnya; ketuk layar sekali untuk memulihkan',()=>S.fsAuto!==false,v=>{S.fsAuto=v});
+  toggle(look,'Mode imersif','Mode tampilan di dalam aplikasi tanpa memanggil fullscreen Chrome',()=>S.fs,v=>{keepFs(v)});
   toggle(look,'Kunci tombol kembali','Tombol kembali HP tidak menutup aplikasi (saat layar penuh atau terpasang)',()=>S.lockBack!==false,v=>{S.lockBack=v;if(v)armBack()});
   radios(section('Wallpaper'),[['gray','Abu-abu'],['green','Hijau lembut'],['blue','Biru lembut'],['abstract','Abstrak (animasi)']],'wall',
     {k:'photo',label:'Foto dari galeri',accept:'image/*',name:()=>S.wall==='photo'&&WALL?'terpilih':'',load:async f=>{const d=await shrink(f,1080,.7);await fput('wall',d);WALL=d;S.wall='photo'}});
@@ -568,36 +568,20 @@ async function startVN(){
   };
   rec.start(250);
 }
-function inFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-function keepFs(v){S.fs=v;try{localStorage.setItem('rc_set',JSON.stringify(S))}catch(e){}}
-function enterFs(){
-  const el=document.documentElement,r=el.requestFullscreen||el.webkitRequestFullscreen;
-  if(!r)return false;
-  try{const p=r.call(el);if(p&&p.catch)p.catch(()=>{});return true}catch(e){return false}
+/* ===== Mode imersif simulasi: tidak memakai Fullscreen API ===== */
+function inFs(){return document.documentElement.classList.contains('rc-immersive')}
+function keepFs(v){
+  S.fs=v;
+  document.documentElement.classList.toggle('rc-immersive',v);
+  try{localStorage.setItem('rc_set',JSON.stringify(S))}catch(e){}
+  const b=$('#fsb');
+  if(b){b.textContent='';b.append(ico(v?'exitfs':'fs'))}
 }
-function toggleFs(){
-  const d=document;
-  if(inFs()){btnExit=true;setTimeout(()=>{btnExit=false},1200);keepFs(false);(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
-  if(!enterFs()){toast('Layar penuh tidak didukung. Di iPhone: Bagikan > Tambah ke Layar Utama');return}
-  keepFs(true);
-}
-let shownAt=0;
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'){shownAt=Date.now();if(S.fs&&S.fsAuto!==false&&!inFs())toast('Ketuk layar untuk kembali ke layar penuh')}
-});
-document.addEventListener('click',e=>{
-  if(!(S.fs&&S.fsAuto!==false)||inFs())return;
-  if(e.target&&e.target.closest&&e.target.closest('#fsb,.mi'))return;
-  enterFs();
-},true);
-['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
-  const b=$('#fsb');if(b){b.textContent='';b.append(ico(inFs()?'exitfs':'fs'))}
-  if(inFs()){if(!armedFs){armedFs=true;armBack()}}
-  else{armedFs=false;if(S.fs&&S.fsAuto!==false&&!btnExit&&document.visibilityState==='visible'){toast('Ketuk layar untuk kembali ke layar penuh');enterFs()}}
-}));
+function toggleFs(){keepFs(!inFs())}
+if(S.fs)document.documentElement.classList.add('rc-immersive');
 /* ===== Kunci tombol kembali (layar penuh atau aplikasi terpasang) ===== */
 let btnExit=false,armedFs=false;
-function lockOn(){return S.lockBack!==false&&(inFs()||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)}
+function lockOn(){return S.lockBack!==false&&matchMedia('(display-mode: standalone)').matches}
 function armBack(){try{history.pushState({rc:1},'')}catch(e){}}
 function backAction(){
   const top=document.querySelector('.sheet,.zm');
