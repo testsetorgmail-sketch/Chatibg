@@ -177,6 +177,7 @@ function selectMsg(m,b){
   if(!m.type&&m.text)item('copy','Salin',()=>copyText(m.text));
   item('star',stars[m.id]?'Hapus bintang':'Beri bintang',()=>toggleStar(m));
   item('trash','Hapus',()=>delMsg(m),true);
+  bg.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:45';box.style.cssText='position:fixed;z-index:46;display:flex;flex-direction:column;gap:8px;width:'+Math.min(276,innerWidth-24)+'px';
   box.append(bar,menu);document.body.append(bg,box);
   const r=b.getBoundingClientRect(),H=box.offsetHeight,W=box.offsetWidth;
   let y=r.bottom+8;if(y+H>innerHeight-10)y=r.top-H-8;y=Math.max(64,Math.min(y,innerHeight-H-10));
