@@ -390,11 +390,30 @@ async function addFont(name,buf){
   const old=[];document.fonts.forEach(f=>{if(f.family===name||f.family==='"'+name+'"')old.push(f)});old.forEach(f=>document.fonts.delete(f));
   document.fonts.add(ff);
 }
+async function fontFromZip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder();
+  let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('Zip tidak valid');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true),best=null;
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),usize=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=dec.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
+    if(/\.(ttf|otf|woff2?)$/i.test(name)&&(!best||usize>best.usize))best={name,method,csize,usize,off};
+  }
+  if(!best)throw new Error('Tidak ada file font di dalam zip');
+  const start=best.off+30+dv.getUint16(best.off+26,true)+dv.getUint16(best.off+28,true),data=u8.subarray(start,start+best.csize);
+  if(best.method===0)return{name:best.name,buf:data.slice().buffer};
+  if(best.method!==8||typeof DecompressionStream==='undefined')throw new Error('Zip ini belum didukung, ekstrak dulu');
+  const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  return{name:best.name,buf:out};
+}
 async function loadFont(kind,file){
-  const buf=await file.arrayBuffer();
+  let buf=await file.arrayBuffer(),name=file.name;
+  if(/\.zip$/i.test(name)||(new Uint8Array(buf,0,2)[0]===80&&new Uint8Array(buf,0,2)[1]===75)){const z=await fontFromZip(buf);buf=z.buf;name=z.name.split('/').pop()}
   await addFont(kind==='emoji'?'RCEmoji':'RCText',buf);
   try{await fput(kind,buf)}catch(e){}
-  if(kind==='emoji'){S.emoji='file';S.eName=file.name}else{S.font='file';S.fName=file.name}
+  if(kind==='emoji'){S.emoji='file';S.eName=name}else{S.font='file';S.fName=name}
 }
 applySettings();
 (async()=>{
@@ -420,10 +439,10 @@ function settings(){
     opts.forEach(([k,l])=>{const c=h('button','chip'+(get()===k?' on':''),l);c.onclick=()=>{set(k);save();[...row.querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===c))};row.append(c)});
     if(kind){
       const fi=h('input'),has=kind==='emoji'?S.eName:S.fName;
-      fi.type='file';fi.accept='.ttf,.otf,.woff,.woff2';fi.hidden=true;
+      fi.type='file';fi.hidden=true;
       const c=h('button','chip'+((kind==='emoji'?S.emoji:S.font)==='file'?' on':''),has?'File: '+has.slice(0,18):'Dari file…');
       c.onclick=()=>fi.click();
-      fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;c.textContent='Memuat…';try{await loadFont(kind,f);save();[...row.querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===c));c.textContent='File: '+f.name.slice(0,18)}catch(e){c.textContent='Gagal memuat file'}};
+      fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;c.textContent='Memuat…';try{await loadFont(kind,f);save();[...row.querySelectorAll('.chip')].forEach(x=>x.classList.toggle('on',x===c));c.textContent='File: '+(kind==='emoji'?S.eName:S.fName).slice(0,18)}catch(e){c.textContent=((e&&e.message)||'Gagal memuat file').slice(0,40)}};
       row.append(c,fi);
     }
     return w;
