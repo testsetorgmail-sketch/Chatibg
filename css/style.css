@@ -115,3 +115,16 @@ h1{font-size:36px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--tx
 .mini.ghost{background:var(--chip);color:var(--tx2)}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 .av.ph::after{display:none}
+.call{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 25% 15%,rgba(33,192,99,.35),transparent 55%),radial-gradient(circle at 85% 90%,rgba(14,165,160,.3),transparent 55%),var(--base);animation:up .3s both}
+.call .av.big{width:132px;height:132px;font-size:56px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 16px rgba(33,192,99,.16),0 0 0 4px var(--gb)}}
+.cn{font-size:26px;font-weight:700}.cs{color:var(--tx2)}
+.cb{display:flex;gap:36px;margin-top:44px}
+.cbt{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:var(--tx);font-size:13px;cursor:pointer}
+.cbt .i{width:66px;height:66px;border-radius:50%;background:var(--glass);border:1px solid var(--gb);box-shadow:var(--sh);backdrop-filter:blur(14px)}
+.cbt .i svg{width:28px;height:28px}
+.cbt.ok .i{background:#21c063;color:#fff;border:0}
+.cbt.end .i{background:#e5484d;color:#fff;border:0}
+.cbt.end .i svg{transform:rotate(135deg)}
+.cbt.off .i{background:var(--tx);color:var(--base)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:70;background:var(--tx);color:var(--base);padding:10px 16px;border-radius:20px;font-size:14px;max-width:90%;text-align:center}
