@@ -39,6 +39,42 @@ service cloud.firestore {
         && request.resource.data.chat.size() <= 200
         && request.resource.data.typing is bool;
     }
+    match /channels/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 30
+        && (!('about' in request.resource.data)
+            || (request.resource.data.about is string && request.resource.data.about.size() <= 160))
+        && (!('photo' in request.resource.data)
+            || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
+        && request.resource.data.fc == 1;
+      allow update: if request.auth != null
+        && ((resource.data.owner == request.auth.uid
+             && request.resource.data.owner == resource.data.owner
+             && request.resource.data.name is string
+             && request.resource.data.name.size() <= 30)
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fc'])
+                && request.resource.data.fc is int
+                && request.resource.data.fc >= 0
+                && request.resource.data.fc - resource.data.get('fc', 0) <= 1
+                && resource.data.get('fc', 0) - request.resource.data.fc <= 1));
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /posts/{pid} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 1000
+          && (!('url' in request.resource.data)
+              || (request.resource.data.url is string && request.resource.data.url.size() < 900000));
+        allow delete: if request.auth != null
+          && get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid;
+      }
+    }
     match /contacts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if request.auth != null && request.auth.uid == uid
