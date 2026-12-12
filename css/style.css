@@ -547,3 +547,5 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 .vipb.vb{white-space:nowrap;border-radius:999px;width:auto;max-width:none}
 .vipb.vb svg,.vipb.so svg{flex:none;display:block}
 .vipb.vb span{white-space:nowrap}
+
+.vipb.ow2{box-shadow:0 4px 16px rgba(122,44,240,.38),inset 0 0 0 1px var(--lg-rim2),inset 0 1px 0 rgba(255,255,255,.3);color:var(--tx)}
