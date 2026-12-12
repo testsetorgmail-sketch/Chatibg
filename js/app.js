@@ -1328,7 +1328,10 @@ function dismissIncoming(){incoming=null;ringStop();const o=$('#call');if(o)o.re
 function declineCall(){const inc=incoming;if(!inc)return;inc.ref.update({state:'declined'}).catch(()=>{});dismissIncoming()}
 async function acceptCall(){
   const inc=incoming;if(!inc)return;ringStop();
-  const video=!!inc.d.video,stream=await getMedia(video);if(!stream){declineCall();return}
+  const video=!!inc.d.video;
+  let stream=await getMedia(video);
+  if(!stream&&video){toast('Kamera gagal, lanjut tanpa video');stream=await getMedia(false)}
+  if(!stream){toast('Mikrofon gagal, kamu bisa mendengar tapi lawan bicara tidak mendengarmu');stream=new MediaStream()}
   incoming=null;
   const peer=users[inc.d.from]||{name:'Pengguna'},pc=new RTCPeerConnection(ice());
   const k=cur={pc,ref:inc.ref,stream,peer,role:'in',n:0,chain:Promise.resolve(),t0:0,video,facing:'user'};
