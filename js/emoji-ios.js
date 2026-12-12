@@ -93,10 +93,14 @@ function back(inp){
   try{inp.setSelectionRange(s,s)}catch(x){}
   inp.dispatchEvent(new Event('input',{bubbles:true}));
 }
-function picker(inp,before){
+function picker(inp,before,opts){
   var old=document.getElementById('emp');
   if(old){old.remove();return false}
+  var hasStk=!!(opts&&opts.stickers);
   var p=el('div','emp');p.id='emp';
+  var top=el('div','emtop'),bE=el('button','emseg','Emoji'),bS=el('button','emseg','Stiker');
+  bE.type=bS.type='button';
+  var vE=el('div','emv'),vS=el('div','ems');
   var head=el('div','emh'),tabs=el('div','emt'),del=el('button','emd');
   del.type='button';del.setAttribute('aria-label','Hapus');
   del.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7Z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
@@ -116,14 +120,25 @@ function picker(inp,before){
     body.append(g);
   }
   TABS.forEach(function(t,i){var b=el('button','emtab',t);b.type='button';b.title=NAMES[i];b.onclick=function(){show(i)};tabs.append(b)});
-  head.append(tabs,del);p.append(body,head);
+  head.append(tabs,del);vE.append(body,head);
+  var mode='e';
+  if(hasStk){try{mode=localStorage.getItem('rc_emmode')==='s'?'s':'e'}catch(x){}}
+  function setMode(m){
+    mode=m;bE.classList.toggle('on',m==='e');bS.classList.toggle('on',m==='s');
+    vE.hidden=m!=='e';vS.hidden=m!=='s';p.classList.toggle('stk',m==='s');
+    if(m==='s'){if(!vS._init){vS._init=1;opts.stickers(vS)}else if(vS.refresh)vS.refresh()}
+    try{localStorage.setItem('rc_emmode',m)}catch(x){}
+  }
+  bE.onclick=function(){setMode('e')};bS.onclick=function(){setMode('s')};
+  if(hasStk){top.append(bE,bS);p.append(top)}
+  p.append(vE,vS);
   p.addEventListener('mousedown',function(e){e.preventDefault()});
   body.addEventListener('click',function(e){
     var b=e.target.closest('.emc');if(!b)return;
     var ch=b.dataset.e;put(inp,ch);addRecent(ch);
   });
   before.parentNode.insertBefore(p,before);
-  show(cur);
+  show(cur);setMode(mode);
   return true;
 }
 window.EIOS={set:function(v){v?enable():disable()},enabled:function(){return on},picker:picker,close:function(){var o=document.getElementById('emp');if(o)o.remove()}};
