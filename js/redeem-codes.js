@@ -3,5 +3,6 @@
 window.REDEEM_CODES = [
   'RAF-2013-1005',
   'IYOL-2013-221',
-  'RAF-VIP-2026'
+  'RAF-VIP-2026',
+  'RAF-SPECIAL-2026'
 ];
