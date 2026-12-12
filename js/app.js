@@ -904,8 +904,8 @@ function buildChat(){
   const nm=h('div');nm.id='chnm';const sub=h('div','tm');sub.id='chsub';setSub(sub,info);nm.append(nameEl(info),sub);
   const hav=avatar(info);hav.style.cursor='pointer';nm.style.cursor='pointer';hav.onclick=nm.onclick=()=>openInfo(openChat);
   hd.append(bk,hav,nm);hd.classList.add('ci-top');
-  if(info.other){const cb=ib('phone'),vb=ib('video');vb.style.marginLeft='auto';cb.onclick=()=>startCall(info.other);vb.onclick=()=>startCall(info.other,true);hd.append(vb,cb)}
-  const mb=ib('more');if(!info.other)mb.style.marginLeft='auto';mb.onclick=chatMenu;hd.append(mb);
+  if(info.other){const cb=ib('phone'),vb=ib('video');cb.onclick=()=>startCall(info.other);vb.onclick=()=>startCall(info.other,true);hd.append(vb,cb)}
+  const mb=ib('more');mb.onclick=chatMenu;hd.append(mb);
   const ms=h('div');ms.id='ms';const typ=h('div','typ');typ.id='typ';typ.hidden=true;
   const cp=h('div','cp'),inp=h('input'),sd=h('button');sd.append(ico('send'));inp.placeholder='Ketik pesan';inp.maxLength=1000;inp.autocomplete='off';
   const send=()=>{const text=inp.value.trim();if(!text)return;if(info.other&&blocked.includes(info.other)){toast('Kamu memblokir kontak ini. Buka blokir lewat profilnya.');return}inp.value='';clearTimeout(typOff);typSend(false);inp.focus();
@@ -1197,10 +1197,21 @@ function ringStart(){ringStop();const play=()=>{[[988,0],[784,.2],[988,.4],[784,
 function ringbackStart(){ringStop();const play=()=>tone(425,0,1,.35);play();ringT=setInterval(play,3000)}
 function ringStop(){clearInterval(ringT);ringT=null}
 function cbtn(icon,cls,label,fn){const b=h('button','cbt '+cls);b.append(ico(icon),h('span',null,label));b.onclick=fn;return b}
-async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Izin mikrofon dibutuhkan untuk menelepon');return null}}
+function mediaErr(e,video){
+  const n=(e&&e.name)||'';
+  if(!window.isSecureContext||!navigator.mediaDevices)return 'Mikrofon/kamera tidak tersedia di WebView ini (butuh HTTPS dan izin dari aplikasi)';
+  if(n==='NotAllowedError'||n==='SecurityError')return 'Izin '+(video?'kamera & mikrofon':'mikrofon')+' ditolak oleh aplikasi/sistem. Aktifkan di Pengaturan HP > Aplikasi > izin';
+  if(n==='NotFoundError')return 'Mikrofon'+(video?'/kamera':'')+' tidak ditemukan';
+  if(n==='NotReadableError')return 'Mikrofon'+(video?'/kamera':'')+' sedang dipakai aplikasi lain';
+  return 'Gagal mengakses mikrofon'+(video?'/kamera':'')+': '+(n||'error');
+}
+async function getMic(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(mediaErr(null,false));return null}
+  try{return await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(mediaErr(e,false));return null}
+}
 async function getMedia(video){
   try{return await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480}}:false})}
-  catch(e){toast(video?'Izin kamera dan mikrofon dibutuhkan':'Izin mikrofon dibutuhkan untuk menelepon');return null}
+  catch(e){toast(mediaErr(e,video));return null}
 }
 function callUI(peer,status,mode,video){
   let o=$('#call');if(!o){o=h('div','call');o.id='call';document.body.append(o)}
@@ -1523,7 +1534,7 @@ function vnEl(m){
   return w;
 }
 async function startVN(){
-  if(!window.MediaRecorder||!navigator.mediaDevices){toast('Browser belum mendukung rekam suara');return}
+  if(!window.MediaRecorder||!navigator.mediaDevices){toast(window.MediaRecorder?mediaErr(null,false):'Browser belum mendukung rekam suara');return}
   if(cur){toast('Selesaikan panggilan dulu');return}
   const cp=document.querySelector('.cp');if(!cp||cp.classList.contains('recording'))return;
   const stream=await getMic();if(!stream)return;
