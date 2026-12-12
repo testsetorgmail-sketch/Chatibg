@@ -34,7 +34,7 @@ function chatInfo(id){if(id==='general')return{id,name:'Grup Umum',color:'#128c7
 function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&u.vip?'vip':'')}
 function badgeText(k){return k==='owner'?'VERIFIED':'👑 Member VIP'}
 function vipTag(u){const k=badgeOf(u),b=h('span','vipm');
-  if(k==='owner'){b.innerHTML='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.6 4.6L19 7.6"/></svg><span>VERIFIED</span>';b.style.cssText='margin-left:6px;font-size:.62em;font-weight:800;letter-spacing:.4px;padding:2px 8px 2px 6px;border-radius:999px;background:linear-gradient(135deg,#43aaff,#0a63ff);color:#fff;vertical-align:middle;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;box-shadow:0 2px 10px rgba(10,99,255,.45),inset 0 1px 0 rgba(255,255,255,.45)';b.title='Verified'}
+  if(k==='owner'){b.innerHTML='<svg viewBox="0 0 24 24" width="1.15em" height="1.15em"><path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.88 9.33 2 10.57 2 12s.88 2.67 2.19 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.67-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z" fill="#1d9bf0"/><path d="M7.8 12.4l3 3 5.6-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';b.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none;font-size:inherit;filter:drop-shadow(0 1px 4px rgba(29,155,240,.5))';b.title='Verified';b.setAttribute('aria-label','Verified')}
   else{b.textContent='👑';b.style.cssText='margin-left:5px;font-size:.85em';b.title='Member VIP'}
   return b}
 function nameEl(u,cls){const e=h('div',cls||'nm',u.name);if(badgeOf(u))e.append(vipTag(u));return e}
@@ -1632,7 +1632,7 @@ function openInfo(id){
 function showProfile(id){
   const u=users[id]||{name:'Pengguna'},o=h('div','sheet'),box=h('div','sc ctr'),av=avatar(u);
   av.classList.add('big');if(safePhoto(u.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(u.photo)}
-  const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)){const vp=h('div','vipb'+(badgeOf(u)==='owner'?' ow':''),badgeText(badgeOf(u)));vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
+  const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)&&badgeOf(u)!=='owner'){const vp=h('div','vipb'+(badgeOf(u)==='owner'?' ow':''),badgeText(badgeOf(u)));vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
   if(id!==uid){const pt=presence(u);if(pt)box.append(h('div','tm'+(pt==='online'?' onl':''),pt))}
   if(id!==uid){
     const row=h('div','sw'),go=f=>{o.remove();tab='chats';open(dmId(id));if(f)f()};
