@@ -1011,7 +1011,7 @@ function buildChat(){
   sd.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
   inp.oninput=()=>{clearTimeout(typOff);if(inp.value.trim()){typSend(true);typOff=setTimeout(()=>typSend(false),4000)}else typSend(false);mentCheck(inp)};
   const at=h('button','at'),fi=h('input'),up=h('div','up');fi.type='file';fi.accept='image/*,video/*';fi.hidden=true;up.id='up';up.hidden=true;
-  at.append(ico('clip'));at.onclick=()=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}attachMenu(fi)};fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)mediaPreview(f)};
+  at.append(ico('clip'));at.onclick=()=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}attachMenu(fi,at)};fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)mediaPreview(f)};
   const mc=h('button','mc');mc.append(ico('mic'));mc.onclick=e=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}startVN(e)};inp.id='msgin';
   const rpb=h('div','rpb');rpb.id='rpb';rpb.hidden=true;
   cp.classList.add('ci-bot');ms.classList.add('ci-mid');const em=h('button','em');em.type='button';em.append(ico('smile'));em.onclick=()=>{if(window.EIOS){inp.blur();if(!EIOS.picker(inp,cp,{stickers:stickerPane}))inp.focus()}};inp.addEventListener('focus',()=>{if(window.EIOS)EIOS.close()});cp.append(at,inp,em,mc,sd,fi);const pinb=h('div','pinb');pinb.id='pinb';pinb.hidden=true;const mnl=h('div','mnl');mnl.id='mnl';mnl.hidden=true;
@@ -1349,16 +1349,25 @@ async function openFile(m){
     try{const b=await (await fetch(m.url)).blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}catch(e){toast('Tidak bisa membuka file')}
   }else window.open(m.url,'_blank','noopener');
 }
-function attachMenu(fi){
+function attachMenu(fi,anchor){
   document.querySelectorAll('input.tmpf').forEach(e=>e.remove());
-  const o=h('div','sheet'),box=h('div','sc'),df=h('input'),of=h('input');
+  if(document.querySelector('.ctxbg'))return;
+  const bg=h('div','ctxbg'),box=h('div','ctx rowctx attm'),menu=h('div','cmenu'),df=h('input'),of=h('input'),ok=armer();
   df.type='file';df.hidden=true;df.className='tmpf';document.body.append(df);
   of.type='file';of.accept='image/*,video/*';of.hidden=true;of.className='tmpf';document.body.append(of);
   df.onchange=()=>{const f=df.files[0];df.remove();if(f)sendFile(f)};
   of.onchange=()=>{const f=of.files[0];of.remove();if(f)sendMedia(f,true)};
-  const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=()=>{o.remove();f()};return b};
-  box.append(item('image','Foto atau video',()=>fi.click()),item('once','Foto atau video sekali lihat',()=>of.click()),item('file','Dokumen',()=>df.click()),item('poll','Polling',pollCreate),item('loc','Lokasi',sendLoc),item('contact','Kontak',contactPick));
-  o.onclick=e=>{if(e.target===o){o.remove();df.remove();of.remove()}};o.append(box);document.body.append(o);
+  const close=()=>{bg.remove();box.remove()};
+  let n=0;
+  const item=(i,t,f)=>{const b=h('button');b.style.setProperty('--n',n++);b.append(ico(i),h('span',null,t));b.onclick=()=>{if(!ok())return;close();f()};return b};
+  menu.append(item('image','Foto atau video',()=>fi.click()),item('once','Foto atau video sekali lihat',()=>of.click()),item('file','Dokumen',()=>df.click()),item('poll','Polling',pollCreate),item('loc','Lokasi',sendLoc),item('contact','Kontak',contactPick));
+  bg.onclick=()=>{if(!ok())return;close();df.remove();of.remove()};
+  bg.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:45';
+  box.style.cssText='position:fixed;z-index:46;display:flex;flex-direction:column;gap:8px;width:'+Math.min(300,innerWidth-24)+'px';
+  box.append(menu);document.body.append(bg,box);
+  const H=box.offsetHeight,r=anchor?anchor.getBoundingClientRect():{top:innerHeight-70,left:12};
+  let y=r.top-H-10;if(y<12)y=12;
+  box.style.top=y+'px';box.style.left=Math.max(12,Math.min(r.left,innerWidth-box.offsetWidth-12))+'px';box.style.transformOrigin='bottom left';
 }
 async function sendFile(f){
   const chat=openChat,cfg=window.CLOUDINARY||{},ok=!!(cfg.cloudName&&cfg.uploadPreset&&!/ISI_/.test(cfg.cloudName+cfg.uploadPreset));
