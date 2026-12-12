@@ -128,14 +128,14 @@ function pinMsg(m,un){
   const f=firebase.firestore.FieldValue;
   db.doc('chatx/'+openChat).set(un?{pin:f.delete()}:{pin:{id:m.id,text:String(pv(m)).slice(0,100),by:uid}},{merge:true}).then(()=>toast(un?'Sematan pesan dilepas':'Pesan disematkan')).catch(e=>toast('Gagal: '+(e.code||'error')));
 }
-function ttlMenu(){
+function ttlMenu(an){
   const f=firebase.firestore.FieldValue,set=t=>db.doc('chatx/'+openChat).set({ttl:t?t:f.delete()},{merge:true}).then(()=>toast(t?'Pesan sementara aktif':'Pesan sementara dimatikan')).catch(e=>toast('Gagal: '+(e.code||'error')));
-  actionSheet([['timer','24 jam',()=>set(86400000)],['timer','7 hari',()=>set(604800000)],['close','Matikan',()=>set(0)]],h('h2',null,'Pesan sementara'));
+  floatMenu([['timer','24 jam',()=>set(86400000)],['timer','7 hari',()=>set(604800000)],['close','Matikan',()=>set(0)]],an,'Pesan sementara');
 }
-function chatMenu(){
-  const it=[['search','Cari di chat',toggleChatSearch],['star','Pesan berbintang',starList],['timer','Pesan sementara',ttlMenu],['down','Ekspor chat',exportChat]];
+function chatMenu(an){
+  const it=[['search','Cari di chat',toggleChatSearch],['star','Pesan berbintang',starList],['timer','Pesan sementara',()=>ttlMenu(an)],['down','Ekspor chat',exportChat]];
   if(cx&&cx.pin)it.push(['pin','Lepas sematan pesan',()=>pinMsg({id:cx.pin.id},true)]);
-  actionSheet(it,h('h2',null,chatInfo(openChat).name));
+  floatMenu(it,an,chatInfo(openChat).name);
 }
 function toggleChatSearch(){
   let bar=$('#csb');
@@ -719,8 +719,8 @@ function ensureCss(){if(document.getElementById('swcss'))return;const st=documen
 function buildMain(){
   ensureCss();screen='main';app.textContent='';
   const top=h('div','top'),pl=ib('plus','plus');
-  pl.onclick=plusMenu;
-  const mo=ib('more');mo.onclick=moreMenu;const fsb=ib('fs');fsb.id='fsb';fsb.onclick=toggleFs;const rg=h('div');rg.style.cssText='display:flex;gap:10px';rg.append(fsb,pl);top.append(mo,rg);
+  pl.onclick=()=>plusMenu(pl);
+  const mo=ib('more');mo.onclick=()=>moreMenu(mo);const fsb=ib('fs');fsb.id='fsb';fsb.onclick=toggleFs;const rg=h('div');rg.style.cssText='display:flex;gap:10px';rg.append(fsb,pl);top.append(mo,rg);
   const t=h('h1');t.id='ttl';
   const sb=h('input','sb');sb.id='sb';sb.placeholder='Cari obrolan';sb.value=q;sb.oninput=()=>{q=sb.value.toLowerCase();fillBody()};
   const chips=h('div','chips');chips.id='chips';
@@ -867,6 +867,21 @@ function longPress(el,fn){
   el.addEventListener('click',e=>{if(Date.now()-lpAt<700){e.stopPropagation();e.preventDefault()}},true);
 }
 
+/* ===== Menu melayang di dekat tombol (liquid glass + bounce) ===== */
+function floatMenu(items,anchor,title){
+  if(document.querySelector('.ctxbg'))return;
+  const ok=armer(),bg=h('div','ctxbg'),box=h('div','ctx rowctx'),menu=h('div','cmenu');
+  bg.onclick=()=>{if(ok())exitSel()};
+  if(title)menu.append(h('div','ctxt',title));
+  items.forEach(([i,t,fn,dg],n)=>{const x=h('button',dg?'dg':null);x.style.setProperty('--n',n);x.append(ico(i),h('span',null,t));x.onclick=()=>{if(!ok())return;exitSel();fn()};menu.append(x)});
+  bg.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:45';
+  box.style.cssText='position:fixed;z-index:46;display:flex;flex-direction:column;gap:8px;width:'+Math.min(280,innerWidth-24)+'px';
+  box.append(menu);document.body.append(bg,box);
+  const r=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():{top:60,bottom:60,left:12,right:innerWidth-12,width:0},H=box.offsetHeight,W=box.offsetWidth,right=(r.left+r.right)/2>innerWidth/2;
+  let y=r.bottom+10,up=false;if(y+H>innerHeight-10){y=r.top-H-10;up=true}y=Math.max(12,Math.min(y,innerHeight-H-10));
+  const x=right?Math.max(12,Math.min(r.right-W,innerWidth-W-12)):Math.max(12,Math.min(r.left,innerWidth-W-12));
+  box.style.top=y+'px';box.style.left=x+'px';box.style.transformOrigin=(up?'bottom ':'top ')+(right?'right':'left');
+}
 /* ===== Menu tahan obrolan: liquid glass, bulat, bounce ===== */
 function rowMenu(el,items,name){
   if(document.querySelector('.ctxbg'))return;
@@ -1001,7 +1016,7 @@ function buildChat(){
   const hav=avatar(info);hav.style.cursor='pointer';nm.style.cursor='pointer';hav.onclick=nm.onclick=()=>openInfo(openChat);
   hd.append(bk,hav,nm);hd.classList.add('ci-top');
   if(info.other){const cb=ib('phone'),vb=ib('video');cb.onclick=()=>startCall(info.other);vb.onclick=()=>startCall(info.other,true);hd.append(vb,cb)}
-  const mb=ib('more');mb.onclick=chatMenu;hd.append(mb);
+  const mb=ib('more');mb.onclick=()=>chatMenu(mb);hd.append(mb);
   const ms=h('div');ms.id='ms';const typ=h('div','typ');typ.id='typ';typ.hidden=true;
   const cp=h('div','cp'),inp=h('input'),sd=h('button');sd.append(ico('send'));inp.placeholder='Ketik pesan';inp.maxLength=1000;inp.autocomplete='off';
   const send=()=>{const text=inp.value.trim();if(!text)return;if(info.other&&blocked.includes(info.other)){toast('Kamu memblokir kontak ini. Buka blokir lewat profilnya.');return}inp.value='';clearTimeout(typOff);typSend(false);inp.focus();
@@ -1545,11 +1560,8 @@ async function acceptCall(){
 /* ===== Menu +, grup ===== */
 let myG={},gErr='';
 function listenGroups(){db.collection('groups').where('members','array-contains',uid).onSnapshot(sn=>{gErr='';myG={};sn.docs.forEach(x=>{myG[x.id]=x.data()});if(ready)render()},e=>{gErr=e.code||e.message;toast('Grup tidak aktif: '+gErr);if(ready)render()})}
-function plusMenu(){
-  const o=h('div','sheet'),box=h('div','sc');
-  const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=()=>{o.remove();f()};return b};
-  box.append(item('userplus','Tambah kontak',addContact),item('users','Buat grup',createGroup));
-  o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
+function plusMenu(an){
+  floatMenu([['userplus','Tambah kontak',addContact],['users','Buat grup',createGroup]],an);
 }
 function createGroup(){
   const o=h('div','sheet'),box=h('div','sc'),nm=h('input','fld'),list=h('div','res'),btn=h('button','btn','Buat grup'),err=h('div','err'),pick=new Set();
@@ -1648,11 +1660,8 @@ applySettings();
   if(S.wall==='photo'){try{WALL=(await fget('wall'))||''}catch(e){}}
   applySettings();
 })();
-function moreMenu(){
-  const o=h('div','sheet'),box=h('div','sc');
-  const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=()=>{o.remove();f()};return b};
-  box.append(item('gear','Pengaturan',settings),item('fs','Layar penuh',toggleFs),item('user','Profil saya',()=>{tab='profile';buildMain()}));
-  o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
+function moreMenu(an){
+  floatMenu([['gear','Pengaturan',settings],['fs','Layar penuh',toggleFs],['user','Profil saya',()=>{tab='profile';buildMain()}]],an);
 }
 function settings(){
   screen='settings';app.textContent='';
