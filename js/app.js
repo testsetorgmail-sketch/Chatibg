@@ -28,7 +28,7 @@ function typSend(on){
   if(!db||!openChat)return;
   const now=Date.now();
   if(on){if(now-lastTypW<3000)return;lastTypW=now}else{if(!lastTypW)return;lastTypW=0}
-  db.doc('typing/'+uid).set({chat:openChat,typing:on,n:now}).catch(()=>{});
+  db.doc('typing/'+uid).set({chat:openChat,typing:on,n:now}).catch(typErr);
 }
 function typStop(){
   clearTimeout(typTimer);clearTimeout(typOff);
@@ -45,7 +45,7 @@ function typListen(){
       if(c.type==='removed'||!d.typing||Date.now()-(d.n||0)>10000)delete typSeen[id];else typSeen[id]=Date.now();
     });
     typPaint();
-  },()=>{});
+  },typErr);
 }
 function typPaint(){
   const el=$('#typ');if(!el)return;
@@ -66,6 +66,8 @@ function mine(c){return c==='general'||(c.startsWith('g:')?!!myG[c.slice(2)]:c.s
 function groups(){const map={general:[]};Object.keys(myG).forEach(k=>{map['g:'+k]=[]});msgs.forEach(m=>{if(mine(m.chat))(map[m.chat]=map[m.chat]||[]).push(m)});return map}
 
 let myC=[];
+let typWarned=false;
+function typErr(e){if(typWarned||!e)return;if(e.code==='permission-denied'){typWarned=true;toast('Indikator mengetik: publish firestore.rules terbaru dulu')}else if(e.code==='resource-exhausted'){typWarned=true;toast('Jatah Firestore hari ini habis, indikator mengetik belum jalan')}}
 let typUnsub=null,typChat=null,typSeen={},typTimer=null,typOff=null,lastTypW=0;
 function saveContacts(list){return db.doc('contacts/'+uid).set({list:Array.from(new Set(list))},{merge:true})}
 function saveArch(next){arch=next;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}fillBody();return db.doc('contacts/'+uid).set({list:Array.from(new Set(myC)),arch},{merge:true}).catch(()=>toast('Arsip hanya tersimpan di perangkat ini'))}
