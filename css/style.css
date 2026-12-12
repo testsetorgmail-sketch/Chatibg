@@ -430,3 +430,13 @@ img{-webkit-user-drag:none}
 .chacts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .chiv{min-width:230px}
 .chia{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+
+/* Header chat: nama panjang bisa digeser, tombol telepon/video/titik tiga selalu tampil */
+.ch{min-width:0}
+.ch .bk,.ch .av,.ch .ic{flex-shrink:0}
+.ch .ic{width:40px;height:40px}
+.ch{gap:8px}
+#chnm{flex:1 1 0;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
+#chnm::-webkit-scrollbar{display:none}
+#chnm .nm{overflow:visible;text-overflow:clip;white-space:nowrap;display:flex;align-items:center;width:max-content;min-width:100%}
+#chnm .tm{white-space:nowrap}
