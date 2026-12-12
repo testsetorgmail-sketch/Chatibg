@@ -1,3 +1,9 @@
+/* Kotak error di layar (untuk debug). Hapus blok ini kalau aplikasi sudah normal. */
+(function(){
+  function show(m){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;font:12px/1.4 monospace;padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto';document.body.append(b)}b.textContent+=m+'\n'}catch(x){}}
+  window.addEventListener('error',function(e){show('Error: '+e.message+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')')});
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('Promise: '+((r&&(r.code||r.message))||r))});
+})();
 const $=s=>document.querySelector(s),app=$('#app');
 function h(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const COLORS=['#00a884','#1f7aec','#8e44ad','#e67e22','#d63031','#16a085','#e84393','#636e72'];
@@ -1200,16 +1206,4 @@ document.addEventListener('click',e=>{
   if(e.target&&e.target.closest&&e.target.closest('#fsb,.mi'))return;
   enterFs();
 },true);
-['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
-  const b=$('#fsb');if(b){b.textContent='';b.append(ico(inFs()?'exitfs':'fs'))}
-  if(inFs()){if(!armedFs){armedFs=true;armBack()}}
-  else{armedFs=false;if(S.fs&&S.fsAuto!==false&&!btnExit&&document.visibilityState==='visible'){toast('Ketuk layar untuk kembali ke layar penuh');enterFs()}}
-}));
-/* ===== Kunci tombol kembali (layar penuh atau aplikasi terpasang) ===== */
-let btnExit=false,armedFs=false;
-function lockOn(){return S.lockBack!==false&&(inFs()||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)}
-function armBack(){try{history.pushState({rc:1},'')}catch(e){}}
-function backAction(){
-  if(sel){exitSel();return}
-  if(document.getElementById('sv')){closeStories();return}
-  const top=document.querySelector(
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>docu
