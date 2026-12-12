@@ -19,8 +19,11 @@ function safePhoto(p){return typeof p==='string'&&p.length<80000&&/^data:image\/
 function avatar(u){const a=h('div','av');a.style.background=u.color||COLORS[0];if(safePhoto(u.photo)){a.classList.add('ph');const i=h('img');i.src=u.photo;i.alt='';a.append(i)}else a.textContent=(u.name||'?')[0].toUpperCase();return a}
 function squarePhoto(file,size,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 function chatInfo(id){if(id==='general')return{id,name:'Grup Umum',color:'#128c7e',group:true,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
-function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&u.vip?'vip':'')}
-function vipTag(u){const k=badgeOf(u),b=h('span','vipm',k==='owner'?'OWNER🫅':'👑');b.style.cssText=k==='owner'?'margin-left:6px;font-size:.62em;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#f9d423,#ff9a00);color:#3a2500;vertical-align:middle;white-space:nowrap':'margin-left:5px;font-size:.85em';b.title=k==='owner'?'Owner':'Member VIP';return b}
+function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&u.role==='admin'?'admin':(u&&u.vip?'vip':''))}
+function badgeText(k){return k==='owner'?'OWNER🫅':k==='admin'?'ADMIN🛡️':'👑 Member VIP'}
+function vipTag(u){const k=badgeOf(u),b=h('span','vipm',k==='vip'?'👑':badgeText(k));
+  b.style.cssText=k==='vip'?'margin-left:5px;font-size:.85em':'margin-left:6px;font-size:.62em;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:999px;vertical-align:middle;white-space:nowrap;'+(k==='owner'?'background:linear-gradient(135deg,#f9d423,#ff9a00);color:#3a2500':'background:linear-gradient(135deg,#4facfe,#7b5cff);color:#fff');
+  b.title=k==='owner'?'Owner':k==='admin'?'Admin':'Member VIP';return b}
 function nameEl(u,cls){const e=h('div',cls||'nm',u.name);if(badgeOf(u))e.append(vipTag(u));return e}
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 function dmId(o){return [uid,o].sort().join('|')}
@@ -140,7 +143,7 @@ function fillBody(){
   [['chats',listChats],['status',storyGrid],['contacts',listContacts]].forEach(([k,fn])=>{const p=$('#p-'+k),st=p.scrollTop;p.textContent='';fn(p);p.scrollTop=st});
   buildProfile();setHead();updVip();updBadge();
 }
-function updVip(){const v=$('#vipb'),r=$('#rdm'),k=badgeOf(me),on=!!k;if(v){v.hidden=!on;v.textContent=k==='owner'?'OWNER🫅':'👑 Member VIP'}if(r)r.hidden=k==='owner'}
+function updVip(){const v=$('#vipb'),r=$('#rdm'),k=badgeOf(me),on=!!k;if(v){v.hidden=!on;v.textContent=badgeText(k)}if(r)r.hidden=k==='owner'}
 /* Panel profil dibuat sekali supaya isian tidak hilang saat data lain diperbarui */
 function buildProfile(){
   const p=$('#p-profile');if(!p||p.firstChild)return;
@@ -156,15 +159,16 @@ function buildProfile(){
     if(code.length<4){re.textContent='Masukkan kode yang valid';return}
     rb.disabled=true;re.textContent='';
     try{
-      const own=(window.OWNER_HASHES||[]).includes(await sha256(code));
-      if(!own&&!(window.REDEEM_CODES||[]).map(x=>String(x).toUpperCase()).includes(code))throw new Error('Kode tidak ditemukan');
+      const hs=await sha256(code),own=(window.OWNER_HASHES||[]).includes(hs),adm=!own&&(window.ADMIN_HASHES||[]).includes(hs);
+      if(adm&&me&&me.role==='owner')throw new Error('Kamu sudah OWNER');
+      if(!own&&!adm&&!(window.REDEEM_CODES||[]).map(x=>String(x).toUpperCase()).includes(code))throw new Error('Kode tidak ditemukan');
       const cr=db.doc('redeemed/'+code),sn=await cr.get();
       if(sn.exists)throw new Error('Kode sudah dipakai');
       const b=db.batch();
       b.set(cr,{usedBy:uid,usedAt:Date.now()});
-      b.set(db.doc('users/'+uid),own?{role:'owner',ownerCode:code}:{vip:true,vipCode:code,vipAt:Date.now()},{merge:true});
+      b.set(db.doc('users/'+uid),own?{role:'owner',ownerCode:code}:adm?{role:'admin',adminCode:code}:{vip:true,vipCode:code,vipAt:Date.now()},{merge:true});
       await b.commit();
-      ri.value='';toast(own?'Kamu sekarang OWNER 🫅':'Selamat! Kamu sekarang member VIP 👑');
+      ri.value='';toast(own?'Kamu sekarang OWNER 🫅':adm?'Kamu sekarang ADMIN 🛡️':'Selamat! Kamu sekarang member VIP 👑');
     }catch(e){re.textContent=e.code==='permission-denied'?'Kode tidak valid atau sudah dipakai':(e.message||'Gagal menukar kode')}
     rb.disabled=false;
   };
@@ -325,7 +329,7 @@ function buildChat(){
   screen='chat:'+openChat;app.textContent='';replyTo=null;sel=null;document.querySelectorAll('.ctx,.ctxbg,.ctxg').forEach(e=>e.remove());
   const info=chatInfo(openChat),hd=h('div','ch'),bk=h('button','bk');bk.append(ico('back'));
   bk.onclick=()=>{reads[openChat]=Date.now();saveReads();openChat=null;render()};
-  const nm=h('div');nm.append(nameEl(info),h('div','tm',info.about||''));
+  const nm=h('div');nm.id='chnm';nm.append(nameEl(info),h('div','tm',info.about||''));
   const hav=avatar(info);hav.style.cursor='pointer';nm.style.cursor='pointer';hav.onclick=nm.onclick=()=>openInfo(openChat);
   hd.append(bk,hav,nm);hd.classList.add('ci-top');
   if(info.other){const cb=ib('phone'),vb=ib('video');vb.style.marginLeft='auto';cb.onclick=()=>startCall(info.other);vb.onclick=()=>startCall(info.other,true);hd.append(vb,cb)}
@@ -400,6 +404,7 @@ function bubble(m,info){
 }
 function fillMsgs(first){
   const ms=$('#ms');if(!ms)return;
+  const hn=$('#chnm');if(hn&&hn.firstChild){const ni=nameEl(chatInfo(openChat));if(ni.textContent!==hn.firstChild.textContent)hn.replaceChild(ni,hn.firstChild)}
   if(ms.dataset.c!==openChat){ms.textContent='';ms._m=new Map();ms.dataset.c=openChat;ms._init=true}
   const near=first||ms.scrollHeight-ms.scrollTop-ms.clientHeight<160;
   ms.dataset.stick=near?'1':'0';
@@ -407,7 +412,7 @@ function fillMsgs(first){
   ms._m.forEach((v,id)=>{if(!ids.has(id)){if(sel&&sel.el===v.el)exitSel();v.el.remove();ms._m.delete(id)}});
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let di=0;
   list.slice().reverse().forEach(m=>{
-    const sig=(m.text||'').length+'|'+(m.url||'').length+'|'+JSON.stringify(m.reactions||{})+'|'+(stars[m.id]?1:0)+'|'+JSON.stringify(m.viewedBy||{})+'|'+(seenOnce[m.id]?1:0),ex=ms._m.get(m.id);
+    const sig=(m.text||'').length+'|'+(m.url||'').length+'|'+JSON.stringify(m.reactions||{})+'|'+(stars[m.id]?1:0)+'|'+JSON.stringify(m.viewedBy||{})+'|'+(seenOnce[m.id]?1:0)+'|'+badgeOf(users[m.from]),ex=ms._m.get(m.id);
     if(ex&&ex.sig===sig)return;
     const el=bubble(m,info);
     if(ex){if(sel&&sel.el===ex.el)exitSel();ex.el.replaceWith(el)}
@@ -1008,7 +1013,7 @@ function openInfo(id){
 function showProfile(id){
   const u=users[id]||{name:'Pengguna'},o=h('div','sheet'),box=h('div','sc ctr'),av=avatar(u);
   av.classList.add('big');if(safePhoto(u.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(u.photo)}
-  const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)){const vp=h('div','vipb',badgeOf(u)==='owner'?'OWNER🫅':'👑 Member VIP');vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
+  const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)){const vp=h('div','vipb',badgeText(badgeOf(u)));vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
   if(id!==uid){
     const row=h('div','sw'),go=f=>{o.remove();tab='chats';open(dmId(id));if(f)f()};
     const m=h('button','mini','Pesan'),p=h('button','mini','Telepon'),v=h('button','mini','Video');
