@@ -55,24 +55,60 @@ service cloud.firestore {
         && ((resource.data.owner == request.auth.uid
              && request.resource.data.owner == resource.data.owner
              && request.resource.data.name is string
-             && request.resource.data.name.size() <= 30)
+             && request.resource.data.name.size() >= 1
+             && request.resource.data.name.size() <= 30
+             && (!('about' in request.resource.data)
+                 || (request.resource.data.about is string && request.resource.data.about.size() <= 160))
+             && (!('photo' in request.resource.data)
+                 || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
+             && (!('admins' in request.resource.data)
+                 || (request.resource.data.admins is list && request.resource.data.admins.size() <= 20))
+             && (!('adminInv' in request.resource.data)
+                 || (request.resource.data.adminInv is list && request.resource.data.adminInv.size() <= 20)))
             || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fc'])
                 && request.resource.data.fc is int
                 && request.resource.data.fc >= 0
                 && request.resource.data.fc - resource.data.get('fc', 0) <= 1
-                && resource.data.get('fc', 0) - request.resource.data.fc <= 1));
+                && resource.data.get('fc', 0) - request.resource.data.fc <= 1)
+            || (request.auth.uid in resource.data.get('admins', [])
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last']))
+            || (request.auth.uid in resource.data.get('adminInv', [])
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['admins', 'adminInv'])
+                && request.resource.data.admins.toSet().difference(resource.data.get('admins', []).toSet()) == [request.auth.uid].toSet()
+                && resource.data.get('admins', []).toSet().difference(request.resource.data.admins.toSet()).size() == 0
+                && !(request.auth.uid in request.resource.data.adminInv)
+                && request.resource.data.adminInv.toSet().difference(resource.data.get('adminInv', []).toSet()).size() == 0)
+            || (request.auth.uid in resource.data.get('adminInv', [])
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminInv'])
+                && !(request.auth.uid in request.resource.data.adminInv)
+                && request.resource.data.adminInv.toSet().difference(resource.data.get('adminInv', []).toSet()).size() == 0)
+            || (request.auth.uid in resource.data.get('admins', [])
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['admins'])
+                && !(request.auth.uid in request.resource.data.admins)
+                && request.resource.data.admins.toSet().difference(resource.data.get('admins', []).toSet()).size() == 0));
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
       match /posts/{pid} {
         allow read: if request.auth != null;
         allow create: if request.auth != null
-          && get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid
+          && (get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid
+              || request.auth.uid in get(/databases/$(database)/documents/channels/$(id)).data.get('admins', []))
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 1000
           && (!('url' in request.resource.data)
               || (request.resource.data.url is string && request.resource.data.url.size() < 900000));
         allow delete: if request.auth != null
-          && get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid;
+          && (get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid
+              || request.auth.uid in get(/databases/$(database)/documents/channels/$(id)).data.get('admins', []));
+      }
+      match /members/{mid} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null
+          && mid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid;
+        allow delete: if request.auth != null
+          && (mid == request.auth.uid
+              || get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid);
       }
     }
     match /contacts/{uid} {
