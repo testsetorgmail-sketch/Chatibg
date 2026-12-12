@@ -10,8 +10,6 @@ service cloud.firestore {
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
         && !('vip' in request.resource.data)
         && !('role' in request.resource.data);
-      // vip hanya boleh berubah menjadi true bila kode redeem yang belum dipakai
-      // ditandai dipakai oleh uid ini dalam batch yang sama.
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 25
@@ -23,7 +21,6 @@ service cloud.firestore {
                 && request.resource.data.vipCode is string
                 && !exists(/databases/$(database)/documents/redeemed/$(request.resource.data.vipCode))
                 && getAfter(/databases/$(database)/documents/redeemed/$(request.resource.data.vipCode)).data.usedBy == request.auth.uid))
-        // role owner hanya lewat kode OWNER yang belum dipakai (dicatat di redeemed)
         && (request.resource.data.get('role', '') == resource.data.get('role', '')
             || (request.resource.data.role == 'owner'
                 && request.resource.data.ownerCode is string
@@ -86,8 +83,6 @@ service cloud.firestore {
         && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
             && request.resource.data.reactions is map)
-          // Sekali lihat: penerima (bukan pengirim) hanya boleh menambah uid-nya sendiri
-          // ke viewedBy; di chat pribadi ia juga boleh menghapus url setelah dibuka.
           || (resource.data.get('once', false) == true
               && resource.data.from != request.auth.uid
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedBy', 'url'])
