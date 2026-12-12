@@ -6,3 +6,10 @@ window.REDEEM_CODES = [
   'RAF-VIP-2026',
   'RAF-SPECIAL-2026'
 ];
+
+// Kode OWNER (nama tampil dengan label OWNER🫅). Yang disimpan di sini hanya hash-nya,
+// jadi kode aslinya tidak terbaca dari file ini. Ganti dengan hash kode milikmu sendiri.
+window.OWNER_HASHES = [
+  'd1550a90455511f8350f6f24a39651d9dd75b7e6b1c63c60d144f2c76dd8f58d'
+];
+
