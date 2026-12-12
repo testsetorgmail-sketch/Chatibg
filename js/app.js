@@ -1205,13 +1205,26 @@ function mediaErr(e,video){
   if(n==='NotReadableError')return 'Mikrofon'+(video?'/kamera':'')+' sedang dipakai aplikasi lain';
   return 'Gagal mengakses mikrofon'+(video?'/kamera':'')+': '+(n||'error');
 }
+async function gum(c){
+  // Coba lagi sekali bila WebView gagal membuka perangkat (NotReadableError / AbortError)
+  try{return await navigator.mediaDevices.getUserMedia(c)}
+  catch(e){
+    if(e&&(e.name==='NotReadableError'||e.name==='AbortError')){
+      await new Promise(r=>setTimeout(r,500));
+      return await navigator.mediaDevices.getUserMedia(c);
+    }
+    throw e;
+  }
+}
+function mediaDetail(e){return e?((e.name||'error')+(e.message?': '+String(e.message).slice(0,80):'')):''}
 async function getMic(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(mediaErr(null,false));return null}
-  try{return await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(mediaErr(e,false));return null}
+  try{return await gum({audio:true})}catch(e){console.error('getMic',e);toast(mediaErr(e,false)+' ['+mediaDetail(e)+']');return null}
 }
 async function getMedia(video){
-  try{return await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480}}:false})}
-  catch(e){toast(mediaErr(e,video));return null}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(mediaErr(null,video));return null}
+  try{return await gum({audio:true,video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480}}:false})}
+  catch(e){console.error('getMedia',e);toast(mediaErr(e,video)+' ['+mediaDetail(e)+']');return null}
 }
 function callUI(peer,status,mode,video){
   let o=$('#call');if(!o){o=h('div','call');o.id='call';document.body.append(o)}
