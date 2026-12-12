@@ -1,6 +1,7 @@
 /* Kotak error di layar (untuk debug). Hapus blok ini kalau aplikasi sudah normal. */
 (function(){
   function show(m){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;font:12px/1.4 monospace;padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto';document.body.append(b)}b.textContent+=m+'\n'}catch(x){}}
+  window.__show=show;
   window.addEventListener('error',function(e){show('Error: '+e.message+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')')});
   window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('Promise: '+((r&&(r.code||r.message))||r))});
 })();
@@ -1206,4 +1207,4 @@ document.addEventListener('click',e=>{
   if(e.target&&e.target.closest&&e.target.closest('#fsb,.mi'))return;
   enterFs();
 },true);
-['fullscreenchange','webkitfullscreenchange'].forEach(ev=>docu
+['fullscreenchange','webkitfullscreencha
