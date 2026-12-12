@@ -19,8 +19,10 @@ function safePhoto(p){return typeof p==='string'&&p.length<80000&&/^data:image\/
 function avatar(u){const a=h('div','av');a.style.background=u.color||COLORS[0];if(safePhoto(u.photo)){a.classList.add('ph');const i=h('img');i.src=u.photo;i.alt='';a.append(i)}else a.textContent=(u.name||'?')[0].toUpperCase();return a}
 function squarePhoto(file,size,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 function chatInfo(id){if(id==='general')return{id,name:'Grup Umum',color:'#128c7e',group:true,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
-function vipTag(){const b=h('span','vipm','👑');b.style.cssText='margin-left:5px;font-size:.85em';b.title='Member VIP';return b}
-function nameEl(u,cls){const e=h('div',cls||'nm',u.name);if(u&&u.vip)e.append(vipTag());return e}
+function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&u.vip?'vip':'')}
+function vipTag(u){const k=badgeOf(u),b=h('span','vipm',k==='owner'?'OWNER🫅':'👑');b.style.cssText=k==='owner'?'margin-left:6px;font-size:.62em;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#f9d423,#ff9a00);color:#3a2500;vertical-align:middle;white-space:nowrap':'margin-left:5px;font-size:.85em';b.title=k==='owner'?'Owner':'Member VIP';return b}
+function nameEl(u,cls){const e=h('div',cls||'nm',u.name);if(badgeOf(u))e.append(vipTag(u));return e}
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 function dmId(o){return [uid,o].sort().join('|')}
 function unreadOf(list,id){return list.filter(m=>m.from!==uid&&m.ts>(reads[id]||0)).length}
 function mine(c){return c==='general'||(c.startsWith('g:')?!!myG[c.slice(2)]:c.split('|').includes(uid))}
@@ -138,7 +140,7 @@ function fillBody(){
   [['chats',listChats],['status',storyGrid],['contacts',listContacts]].forEach(([k,fn])=>{const p=$('#p-'+k),st=p.scrollTop;p.textContent='';fn(p);p.scrollTop=st});
   buildProfile();setHead();updVip();updBadge();
 }
-function updVip(){const v=$('#vipb'),r=$('#rdm'),on=!!(me&&me.vip);if(v)v.hidden=!on;if(r)r.hidden=on}
+function updVip(){const v=$('#vipb'),r=$('#rdm'),k=badgeOf(me),on=!!k;if(v){v.hidden=!on;v.textContent=k==='owner'?'OWNER🫅':'👑 Member VIP'}if(r)r.hidden=k==='owner'}
 /* Panel profil dibuat sekali supaya isian tidak hilang saat data lain diperbarui */
 function buildProfile(){
   const p=$('#p-profile');if(!p||p.firstChild)return;
@@ -154,14 +156,15 @@ function buildProfile(){
     if(code.length<4){re.textContent='Masukkan kode yang valid';return}
     rb.disabled=true;re.textContent='';
     try{
-      if(!(window.REDEEM_CODES||[]).map(x=>String(x).toUpperCase()).includes(code))throw new Error('Kode tidak ditemukan');
+      const own=(window.OWNER_HASHES||[]).includes(await sha256(code));
+      if(!own&&!(window.REDEEM_CODES||[]).map(x=>String(x).toUpperCase()).includes(code))throw new Error('Kode tidak ditemukan');
       const cr=db.doc('redeemed/'+code),sn=await cr.get();
       if(sn.exists)throw new Error('Kode sudah dipakai');
       const b=db.batch();
       b.set(cr,{usedBy:uid,usedAt:Date.now()});
-      b.set(db.doc('users/'+uid),{vip:true,vipCode:code,vipAt:Date.now()},{merge:true});
+      b.set(db.doc('users/'+uid),own?{role:'owner',ownerCode:code}:{vip:true,vipCode:code,vipAt:Date.now()},{merge:true});
       await b.commit();
-      ri.value='';toast('Selamat! Kamu sekarang member VIP 👑');
+      ri.value='';toast(own?'Kamu sekarang OWNER 🫅':'Selamat! Kamu sekarang member VIP 👑');
     }catch(e){re.textContent=e.code==='permission-denied'?'Kode tidak valid atau sudah dipakai':(e.message||'Gagal menukar kode')}
     rb.disabled=false;
   };
@@ -380,7 +383,7 @@ function zoom(u){
 }
 function bubble(m,info){
   const mine=m.from===uid,b=h('div','b'+(mine?' me':'')+(m.type?' md':'')+(m.once?' once':''));
-  if(info.group&&!mine){const s=h('div','sn',(users[m.from]||{}).name||'Pengguna');if((users[m.from]||{}).vip)s.append(vipTag());s.style.color=(users[m.from]||{}).color||COLORS[0];s.style.cursor='pointer';s.onclick=()=>showProfile(m.from);b.append(s)}
+  if(info.group&&!mine){const s=h('div','sn',(users[m.from]||{}).name||'Pengguna');if(badgeOf(users[m.from]))s.append(vipTag(users[m.from]));s.style.color=(users[m.from]||{}).color||COLORS[0];s.style.cursor='pointer';s.onclick=()=>showProfile(m.from);b.append(s)}
   if(m.fwd)b.append(h('div','fw','↪ Diteruskan'));
   if(m.reply&&typeof m.reply.text==='string'){const q=h('div','qt');q.append(h('div','qn',m.reply.from===uid?'Kamu':((users[m.reply.from]||{}).name||'Pengguna')),h('div','qx',m.reply.text.slice(0,100)));b.append(q)}
   if(m.type==='audio')b.append(safeAudio(m.url)?vnEl(m):document.createTextNode('[media tidak didukung]'));
@@ -1005,7 +1008,7 @@ function openInfo(id){
 function showProfile(id){
   const u=users[id]||{name:'Pengguna'},o=h('div','sheet'),box=h('div','sc ctr'),av=avatar(u);
   av.classList.add('big');if(safePhoto(u.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(u.photo)}
-  const h2=h('h2',null,u.name||'Pengguna');if(u.vip)h2.append(vipTag());box.append(av,h2);if(u.vip){const vp=h('div','vipb','👑 Member VIP');vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
+  const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)){const vp=h('div','vipb',badgeOf(u)==='owner'?'OWNER🫅':'👑 Member VIP');vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
   if(id!==uid){
     const row=h('div','sw'),go=f=>{o.remove();tab='chats';open(dmId(id));if(f)f()};
     const m=h('button','mini','Pesan'),p=h('button','mini','Telepon'),v=h('button','mini','Video');
