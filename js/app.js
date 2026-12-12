@@ -34,7 +34,7 @@ function init(){
     db=d;uid=await u.id();listenCalls();listenGroups();listenStories();
     db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main')fillBody()},()=>{});
     db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;ready=true;clearTimeout(tm);render()},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
-    db.collection('msgs').orderBy('ts','desc').limit(400).onSnapshot(s=>{msgs=s.docs.map(x=>Object.assign({id:x.id},x.data())).filter(m=>!hid[m.id]);checkNew();if(ready)render()},()=>{});
+    db.collection('msgs').orderBy('ts','desc').limit(150).onSnapshot(s=>{msgs=s.docs.map(x=>Object.assign({id:x.id},x.data())).filter(m=>!hid[m.id]);checkNew();if(ready)render()},()=>{});
   }).catch(e=>say('Gagal terhubung: '+((e&&(e.code||e.message))||e)));
 }
 function render(){
@@ -152,11 +152,11 @@ function buildProfile(){
     if(code.length<4){re.textContent='Masukkan kode yang valid';return}
     rb.disabled=true;re.textContent='';
     try{
-      const cr=db.doc('redeemCodes/'+code),sn=await cr.get();
-      if(!sn.exists)throw new Error('Kode tidak ditemukan');
-      if(sn.data().usedBy)throw new Error('Kode sudah dipakai');
+      if(!(window.REDEEM_CODES||[]).map(x=>String(x).toUpperCase()).includes(code))throw new Error('Kode tidak ditemukan');
+      const cr=db.doc('redeemed/'+code),sn=await cr.get();
+      if(sn.exists)throw new Error('Kode sudah dipakai');
       const b=db.batch();
-      b.update(cr,{usedBy:uid,usedAt:Date.now()});
+      b.set(cr,{usedBy:uid,usedAt:Date.now()});
       b.set(db.doc('users/'+uid),{vip:true,vipCode:code,vipAt:Date.now()},{merge:true});
       await b.commit();
       ri.value='';toast('Selamat! Kamu sekarang member VIP 👑');
