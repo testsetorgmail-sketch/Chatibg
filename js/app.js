@@ -275,8 +275,65 @@ function stickerPicker(){
   if(!all.length)box.append(h('div','tm','Ketuk + untuk membuat stiker dari fotomu.'));
   o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
-function stickerCreate(){pickFile('image/*',f=>stkEditor(f))}
-async function stkEditor(file){
+/* Panel stiker di dalam panel emoji: Jelajahi (milik owner) dan Favorit (milikmu) */
+let stkLib=null,stkLibTs=0,stkTab=(()=>{try{return localStorage.getItem('rc_stkTab')==='fav'?'fav':'explore'}catch(e){return'explore'}})();
+function isOwnerMe(){return !!(me&&me.role==='owner')}
+function stkLibAdd(it){if(stkLib)stkLib=[it,...stkLib.filter(x=>x.id!==it.id)]}
+async function stkLibLoad(force){
+  if(stkLib&&!force&&Date.now()-stkLibTs<600000)return stkLib;
+  const sn=await db.collection('stickers').orderBy('ts','desc').limit(60).get();
+  stkLib=sn.docs.map(d=>({id:d.id,...d.data()})).filter(x=>safeUrl(x.url));stkLibTs=Date.now();return stkLib;
+}
+window._stkRefresh=()=>{const c=document.querySelector('#emp .ems');if(c&&c.refresh)c.refresh()};
+function stickerPane(box){
+  const chat=openChat;let tok=0;
+  const sub=h('div','ssub'),tE=h('button',null,'Jelajahi'),tF=h('button',null,'Favorit'),grid=h('div','ssg');
+  tE.type=tF.type='button';sub.append(tE,tF);box.append(sub,grid);
+  const send=async u=>{try{await db.collection('msgs').add(withReply({chat,from:uid,type:'sticker',text:'',url:u,ts:Date.now()}));sendSnd()}catch(e){toast('Gagal mengirim stiker: '+(e.code||'error'))}};
+  const addTile=(label,fn)=>{const n=h('button','sst sstn');n.type='button';n.append(h('b',null,'+'),h('span',null,label));n.onclick=fn;grid.append(n)};
+  const hint=t=>grid.append(h('div','ssh',t));
+  function render(){
+    const my=++tok;grid.textContent='';
+    tE.classList.toggle('on',stkTab==='explore');tF.classList.toggle('on',stkTab==='fav');
+    if(stkTab==='fav'){
+      const favs=stkGet();
+      addTile('Buat stiker',()=>stickerCreate('fav'));
+      favs.forEach(u=>{
+        const t=h('div','sst'),im=h('img'),x=h('button','ssx','×');x.type='button';im.src=u;im.loading='lazy';im.alt='Stiker';
+        x.onclick=e=>{e.stopPropagation();stkDel(u);t.remove()};
+        t.onclick=()=>send(u);t.append(im,x);grid.append(t);
+      });
+      if(!favs.length)hint('Belum ada favorit. Ambil stiker dari Jelajahi dengan menekan ★, atau buat sendiri.');
+      return;
+    }
+    if(isOwnerMe())addTile('Tambah ke Jelajahi',()=>stickerCreate('explore'));
+    const ld=h('div','ssh','Memuat stiker…');grid.append(ld);
+    stkLibLoad().then(list=>{
+      if(my!==tok||!grid.isConnected)return;
+      ld.remove();
+      list.forEach(it=>{
+        const t=h('div','sst'),im=h('img'),st=h('button','ssf','★');st.type='button';im.src=it.url;im.loading='lazy';im.alt='Stiker';
+        const mark=()=>st.classList.toggle('on',stkGet().includes(it.url));mark();
+        st.onclick=e=>{e.stopPropagation();if(stkGet().includes(it.url)){stkDel(it.url);toast('Dihapus dari Favorit')}else if(stkAdd(it.url))toast('Ditambahkan ke Favorit');mark()};
+        t.onclick=()=>send(it.url);t.append(im,st);
+        if(isOwnerMe()){
+          const x=h('button','ssx','×');x.type='button';let armed=0;
+          x.onclick=async e=>{e.stopPropagation();
+            if(!armed){armed=1;x.classList.add('ask');x.textContent='Hapus?';setTimeout(()=>{armed=0;x.classList.remove('ask');x.textContent='×'},3000);return}
+            try{await db.collection('stickers').doc(it.id).delete();stkLib=(stkLib||[]).filter(y=>y.id!==it.id);t.remove();toast('Stiker dihapus dari Jelajahi')}catch(err){toast('Gagal menghapus: '+(err.code||'error'))}};
+          t.append(x);
+        }
+        grid.append(t);
+      });
+      if(!list.length)hint(isOwnerMe()?'Jelajahi masih kosong. Ketuk + untuk menambah stiker buatanmu.':'Belum ada stiker di Jelajahi.');
+    }).catch(e=>{if(my!==tok||!grid.isConnected)return;ld.textContent=e.code==='permission-denied'?'Jelajahi belum aktif: pasang aturan Firestore terbaru (bagian stickers).':'Gagal memuat stiker: '+(e.code||'error')});
+  }
+  const setT=k=>{stkTab=k;try{localStorage.setItem('rc_stkTab',k)}catch(e){}render()};
+  tE.onclick=()=>setT('explore');tF.onclick=()=>setT('fav');
+  box.refresh=render;render();
+}
+function stickerCreate(target){pickFile('image/*',f=>stkEditor(f,target))}
+async function stkEditor(file,target){
   let im;try{im=await loadImg(file)}catch(e){toast(e.message);return}
   const SZ=384,o=h('div','stke'),top=h('div','stkt'),cbx=h('div','stkc'),cv=h('canvas'),bar=h('div','stkb'),r1=h('div','stkr'),r2=h('div','stkr'),pal=h('div','stkp'),sl=h('input'),ti=h('input','fld');
   cv.width=cv.height=SZ;const ctx=cv.getContext('2d'),mm=Math.min(im.width,im.height);
@@ -316,15 +373,24 @@ async function stkEditor(file){
   r2.append(ti,add);
   COL.forEach(c=>{const d=h('i');d.style.background=c;d.onclick=()=>{color=c;[...pal.children].forEach(x=>x.classList.toggle('on',x===d));if(tool==='text'&&sel>=0)texts[sel].c=c;draw()};if(c===color)d.classList.add('on');pal.append(d)});
   sl.type='range';sl.className='stks';sl.oninput=()=>{if(tool==='text'){ts=+sl.value;if(sel>=0)texts[sel].s=ts}else bw=+sl.value;draw()};
-  const cancel=h('button','mini ghost','Batal'),save=h('button','mini','Simpan stiker');
+  const cancel=h('button','mini ghost','Batal'),save=h('button','mini',target==='explore'?'Tambah ke Jelajahi':'Simpan stiker');
   cancel.onclick=()=>o.remove();
-  save.onclick=()=>{
+  save.onclick=async()=>{
     sel=-1;exporting=true;draw();
     let url=cv.toDataURL('image/webp',.85);
-    if(!url.startsWith('data:image/webp')||url.length>650000){const t=document.createElement('canvas');t.width=t.height=256;t.getContext('2d').drawImage(cv,0,0,256,256);url=t.toDataURL('image/webp',.8)}
+    const lim=target==='explore'?280000:650000;
+    if(!url.startsWith('data:image/webp')||url.length>lim){const t=document.createElement('canvas');t.width=t.height=256;t.getContext('2d').drawImage(cv,0,0,256,256);url=t.toDataURL('image/webp',.75)}
     exporting=false;
-    if(url.length>850000){toast('Stiker terlalu besar, coba foto lain');draw();return}
-    if(stkAdd(url)){toast('Stiker disimpan');o.remove();if(openChat&&screen.startsWith('chat:'))stickerPicker()}
+    if(url.length>(target==='explore'?280000:850000)){toast('Stiker terlalu besar, coba foto lain');draw();return}
+    const done=()=>{o.remove();if(window._stkRefresh)_stkRefresh()};
+    if(target==='explore'){
+      if(!isOwnerMe()){toast('Hanya owner yang bisa menambah ke Jelajahi');return}
+      save.disabled=true;
+      try{const it={url,by:uid,ts:Date.now()},ref=await db.collection('stickers').add(it);stkLibAdd({id:ref.id,...it});toast('Stiker ditambahkan ke Jelajahi');done()}
+      catch(e){save.disabled=false;toast(e.code==='permission-denied'?'Ditolak: pasang aturan Firestore terbaru (stickers)':'Gagal menambah stiker: '+(e.code||'error'));draw()}
+      return;
+    }
+    if(stkAdd(url)){toast('Stiker disimpan ke Favorit');done()}
   };
   top.append(cancel,h('b',null,'Buat stiker'),save);cbx.append(cv);bar.append(r1,r2,pal,sl);o.append(top,cbx,bar);document.body.append(o);setTool('text');
 }
@@ -839,7 +905,7 @@ function selectMsg(m,b){
   if(!m.type&&m.text)item('copy','Salin',()=>copyText(m.text));
   if(m.from===uid&&!m.type&&!m.once&&!m.fwd&&Date.now()-m.ts<900000)item('edit','Edit',()=>startEdit(m));
   if(!m.once)item('star',stars[m.id]?'Hapus bintang':'Beri bintang',()=>toggleStar(m));
-  if(m.type==='sticker'&&safeUrl(m.url))item('down','Simpan ke stikerku',()=>{if(stkAdd(m.url))toast('Stiker disimpan')});
+  if(m.type==='sticker'&&safeUrl(m.url))item('down','Tambah ke Favorit',()=>{if(stkAdd(m.url))toast('Stiker disimpan')});
   const pinned=!!(cx&&cx.pin&&cx.pin.id===m.id);
   if(!m.once)item('pin',pinned?'Lepas sematan pesan':'Sematkan pesan',()=>pinMsg(m,pinned));
   item('trash','Hapus',()=>delMsg(m),true);
@@ -930,7 +996,7 @@ function buildChat(){
   at.append(ico('clip'));at.onclick=()=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}attachMenu(fi)};fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)mediaPreview(f)};
   const mc=h('button','mc');mc.append(ico('mic'));mc.onclick=e=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}startVN(e)};inp.id='msgin';
   const rpb=h('div','rpb');rpb.id='rpb';rpb.hidden=true;
-  cp.classList.add('ci-bot');ms.classList.add('ci-mid');const em=h('button','em');em.type='button';em.append(ico('smile'));em.onclick=()=>{if(window.EIOS){inp.blur();if(!EIOS.picker(inp,cp))inp.focus()}};inp.addEventListener('focus',()=>{if(window.EIOS)EIOS.close()});cp.append(at,inp,em,mc,sd,fi);const pinb=h('div','pinb');pinb.id='pinb';pinb.hidden=true;const mnl=h('div','mnl');mnl.id='mnl';mnl.hidden=true;
+  cp.classList.add('ci-bot');ms.classList.add('ci-mid');const em=h('button','em');em.type='button';em.append(ico('smile'));em.onclick=()=>{if(window.EIOS){inp.blur();if(!EIOS.picker(inp,cp,{stickers:stickerPane}))inp.focus()}};inp.addEventListener('focus',()=>{if(window.EIOS)EIOS.close()});cp.append(at,inp,em,mc,sd,fi);const pinb=h('div','pinb');pinb.id='pinb';pinb.hidden=true;const mnl=h('div','mnl');mnl.id='mnl';mnl.hidden=true;
   app.append(hd,pinb,ms,typ,up,rpb,mnl,cp);fillMsgs(true);paintPin();
 }
 function pv(m){return m.del?'🚫 Pesan dihapus':m.type==='chinv'?'📢 '+(m.adm?'Undangan admin saluran':'Undangan saluran'):m.type==='sticker'?'🏷️ Stiker':m.type==='poll'?'📊 '+String(m.text||'').slice(0,40):m.type==='loc'?'📍 Lokasi':m.type==='contact'?'👤 Kontak: '+String(m.cname||'').slice(0,30):m.type==='file'?'📎 '+String(m.name||'Dokumen').slice(0,40):m.once&&m.type==='image'?'📷 Foto sekali lihat':m.once&&m.type==='video'?'🎥 Video sekali lihat':m.type==='image'?'📷 '+(m.text?String(m.text).slice(0,40):'Foto'):m.type==='video'?'🎥 '+(m.text?String(m.text).slice(0,40):'Video'):m.type==='audio'?'🎤 Pesan suara':m.text}
@@ -1181,7 +1247,7 @@ function attachMenu(fi){
   df.onchange=()=>{const f=df.files[0];df.remove();if(f)sendFile(f)};
   of.onchange=()=>{const f=of.files[0];of.remove();if(f)sendMedia(f,true)};
   const item=(i,t,f)=>{const b=h('button','mi');b.append(ico(i),h('span',null,t));b.onclick=()=>{o.remove();f()};return b};
-  box.append(item('image','Foto atau video',()=>fi.click()),item('once','Foto atau video sekali lihat',()=>of.click()),item('file','Dokumen',()=>df.click()),item('sticker','Stiker',stickerPicker),item('poll','Polling',pollCreate),item('loc','Lokasi',sendLoc),item('contact','Kontak',contactPick));
+  box.append(item('image','Foto atau video',()=>fi.click()),item('once','Foto atau video sekali lihat',()=>of.click()),item('file','Dokumen',()=>df.click()),item('poll','Polling',pollCreate),item('loc','Lokasi',sendLoc),item('contact','Kontak',contactPick));
   o.onclick=e=>{if(e.target===o){o.remove();df.remove();of.remove()}};o.append(box);document.body.append(o);
 }
 async function sendFile(f){
