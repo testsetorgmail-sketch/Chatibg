@@ -8,7 +8,8 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 25
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
-        && !('vip' in request.resource.data);
+        && !('vip' in request.resource.data)
+        && !('role' in request.resource.data);
       // vip hanya boleh berubah menjadi true bila kode redeem yang belum dipakai
       // ditandai dipakai oleh uid ini dalam batch yang sama.
       allow update: if request.auth != null && request.auth.uid == uid
@@ -21,7 +22,13 @@ service cloud.firestore {
                 && resource.data.get('vip', false) == false
                 && request.resource.data.vipCode is string
                 && !exists(/databases/$(database)/documents/redeemed/$(request.resource.data.vipCode))
-                && getAfter(/databases/$(database)/documents/redeemed/$(request.resource.data.vipCode)).data.usedBy == request.auth.uid));
+                && getAfter(/databases/$(database)/documents/redeemed/$(request.resource.data.vipCode)).data.usedBy == request.auth.uid))
+        // role owner hanya lewat kode OWNER yang belum dipakai (dicatat di redeemed)
+        && (request.resource.data.get('role', '') == resource.data.get('role', '')
+            || (request.resource.data.role == 'owner'
+                && request.resource.data.ownerCode is string
+                && !exists(/databases/$(database)/documents/redeemed/$(request.resource.data.ownerCode))
+                && getAfter(/databases/$(database)/documents/redeemed/$(request.resource.data.ownerCode)).data.usedBy == request.auth.uid));
     }
     match /redeemed/{code} {
       allow get: if request.auth != null;
