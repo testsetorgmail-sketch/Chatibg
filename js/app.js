@@ -1,10 +1,3 @@
-/* Kotak error di layar (untuk debug). Hapus blok ini kalau aplikasi sudah normal. */
-(function(){
-  function show(m){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;font:12px/1.4 monospace;padding:10px;border-radius:10px;white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto';document.body.append(b)}b.textContent+=m+'\n'}catch(x){}}
-  window.__show=show;
-  window.addEventListener('error',function(e){show('Error: '+e.message+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')')});
-  window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('Promise: '+((r&&(r.code||r.message))||r))});
-})();
 const $=s=>document.querySelector(s),app=$('#app');
 function h(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const COLORS=['#00a884','#1f7aec','#8e44ad','#e67e22','#d63031','#16a085','#e84393','#636e72'];
@@ -84,18 +77,21 @@ function savePins(next){pins=next;fillBody();return db.doc('contacts/'+uid).set(
 function saveBlocked(next){blocked=next;refilter();render();return db.doc('contacts/'+uid).set({list:Array.from(new Set(myC)),blocked},{merge:true}).catch(()=>toast('Gagal menyimpan blokir'))}
 /* ===== Online dan terakhir dilihat ===== */
 function seenTxt(ts){const d=new Date(ts),n=new Date(),y=new Date(n.getTime()-864e5),t=d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace(':','.');return d.toDateString()===n.toDateString()?'hari ini pukul '+t:d.toDateString()===y.toDateString()?'kemarin pukul '+t:d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' pukul '+t}
-function presence(u){if(!u||u.hideSeen||!u.seen)return '';return Date.now()-u.seen<200000?'online':'terakhir dilihat '+seenTxt(u.seen)}
+function presence(u){if(!u||u.hideSeen||!u.seen)return '';return u.on!==false&&Date.now()-u.seen<150000?'online':'terakhir dilihat '+seenTxt(u.seen)}
 function setSub(el,info){const p=info.other?presence(users[info.other]):'';el.textContent=p||info.about||'';el.classList.toggle('onl',p==='online')}
-function pingSeen(force){
+function pingSeen(force,off){
   if(!db||!uid||!me||me.hideSeen)return;
-  if(document.visibilityState!=='visible'&&!force)return;
-  const n=Date.now();if(n-lastSeenW<(force?15000:110000))return;lastSeenW=n;
-  db.doc('users/'+uid).update({seen:n}).catch(()=>{});
+  const vis=document.visibilityState==='visible';
+  if(!vis&&!off)return;
+  const n=Date.now();if(!off&&n-lastSeenW<(force?5000:55000))return;
+  lastSeenW=n;
+  db.doc('users/'+uid).update({seen:n,on:!off&&vis}).catch(()=>{});
 }
-function baseKey(u){const c=Object.assign({},u);delete c.seen;return JSON.stringify(c)}
+function baseKey(u){const c=Object.assign({},u);delete c.seen;delete c.on;return JSON.stringify(c)}
 function sameBase(a,b){const ka=Object.keys(a),kb=Object.keys(b);if(ka.length!==kb.length)return false;return ka.every(k=>b[k]&&baseKey(a[k])===baseKey(b[k]))}
 function startTick(){setInterval(()=>{if(!ready)return;const n=rawMsgs.filter(visMsg);if(n.length!==msgs.length){msgs=n;render()}if(openChat){const sb=$('#chsub');if(sb)setSub(sb,chatInfo(openChat))}pingSeen()},30000)}
-document.addEventListener('visibilitychange',()=>pingSeen(true));
+document.addEventListener('visibilitychange',()=>pingSeen(true,document.visibilityState!=='visible'));
+window.addEventListener('pagehide',()=>pingSeen(true,true));
 /* ===== Info chat bersama: pesan tersemat dan pesan sementara ===== */
 function ttlName(t){return t>=604800000?'7 hari':t>=86400000?'24 jam':Math.round(t/3600000)+' jam'}
 function cxListen(){
@@ -244,7 +240,7 @@ function init(){
     db=d;uid=await u.id();listenCalls();listenGroups();listenStories();startTick();
     db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];pins=Array.isArray(cd.pins)?cd.pins:[];blocked=Array.isArray(cd.blocked)?cd.blocked:[];refilter();if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main')fillBody()},()=>{});
     db.collection('users').onSnapshot(s=>{const prev=users;users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;const first=!ready;ready=true;clearTimeout(tm);if(!first&&me&&sameBase(prev,users)){const sb=$('#chsub');if(openChat&&sb)setSub(sb,chatInfo(openChat));return}render();pingSeen(true)},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
-    db.collection('msgs').orderBy('ts','desc').limit(150).onSnapshot(s=>{rawMsgs=s.docs.map(x=>Object.assign({id:x.id},x.data()));refilter();checkNew();if(ready)render()},()=>{});
+    db.collection('msgs').orderBy('ts','desc').limit(60).onSnapshot(s=>{rawMsgs=s.docs.map(x=>Object.assign({id:x.id},x.data()));refilter();checkNew();if(ready)render()},()=>{});
   }).catch(e=>say('Gagal terhubung: '+((e&&(e.code||e.message))||e)));
 }
 function render(){
@@ -377,7 +373,7 @@ function buildProfile(){
   };
   rd.append(h('div','tm','Punya kode VIP?'),ri,rb,re);
   const pr=h('label','priv'),pc=h('input');pc.type='checkbox';pc.checked=!(me&&me.hideSeen);pr.append(pc,h('span',null,'Tampilkan online dan terakhir dilihat'));
-  pc.onchange=()=>{const hs=!pc.checked;db.doc('users/'+uid).update(hs?{hideSeen:true,seen:0}:{hideSeen:false,seen:Date.now()}).catch(()=>{toast('Gagal menyimpan');pc.checked=!pc.checked})};
+  pc.onchange=()=>{const hs=!pc.checked;db.doc('users/'+uid).update(hs?{hideSeen:true,seen:0,on:false}:{hideSeen:false,seen:Date.now(),on:true}).catch(()=>{toast('Gagal menyimpan');pc.checked=!pc.checked})};
   f.append(pr,tb,rd);p.append(f);
 }
 function rowEl(info,line,time,un,go,hold){
@@ -1207,4 +1203,12 @@ document.addEventListener('click',e=>{
   if(e.target&&e.target.closest&&e.target.closest('#fsb,.mi'))return;
   enterFs();
 },true);
-['fullscreenchange','webkitfullscreencha
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
+  const b=$('#fsb');if(b){b.textContent='';b.append(ico(inFs()?'exitfs':'fs'))}
+  if(inFs()){if(!armedFs){armedFs=true;armBack()}}
+  else{armedFs=false;if(S.fs&&S.fsAuto!==false&&!btnExit&&document.visibilityState==='visible'){toast('Ketuk layar untuk kembali ke layar penuh');enterFs()}}
+}));
+/* ===== Kunci tombol kembali (layar penuh atau aplikasi terpasang) ===== */
+let btnExit=false,armedFs=false;
+function lockOn(){return S.lockBack!==false&&(inFs()||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)}
+function armBack(){try{histor
