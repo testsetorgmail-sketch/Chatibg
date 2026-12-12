@@ -32,11 +32,20 @@ function avatar(u){const a=h('div','av');a.style.background=u.color||COLORS[0];i
 function squarePhoto(file,size,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 function chatInfo(id){if(id==='general')return{id,name:'Grup Umum',color:'#128c7e',group:true,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
 function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&u.vip?'vip':'')}
-function badgeText(k){return k==='owner'?'VERIFIED':'👑 Member VIP'}
-function vipTag(u){const k=badgeOf(u),b=h('span','vipm');
-  if(k==='owner'){b.innerHTML='<svg viewBox="0 0 24 24" width="1.15em" height="1.15em"><path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.88 9.33 2 10.57 2 12s.88 2.67 2.19 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.67-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z" fill="#1d9bf0"/><path d="M7.8 12.4l3 3 5.6-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';b.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none;font-size:inherit;filter:drop-shadow(0 1px 4px rgba(29,155,240,.5))';b.title='Verified';b.setAttribute('aria-label','Verified')}
-  else{b.textContent='👑';b.style.cssText='margin-left:5px;font-size:.85em';b.title='Member VIP'}
-  return b}
+const SEALP="M12.0 0.6L12.4 0.7L12.7 0.9L13.1 1.3L13.3 1.8L13.6 2.0L14.0 2.2L14.3 2.2L14.7 2.0L15.1 1.7L15.6 1.5L16.0 1.4L16.4 1.5L16.7 1.7L16.9 2.0L17.1 2.5L17.2 3.1L17.3 3.4L17.6 3.7L17.9 3.8L18.3 3.8L18.8 3.7L19.3 3.6L19.7 3.7L20.1 3.9L20.3 4.3L20.4 4.7L20.3 5.2L20.2 5.7L20.2 6.1L20.3 6.4L20.6 6.7L20.9 6.8L21.5 6.9L22.0 7.1L22.3 7.3L22.5 7.6L22.6 8.0L22.5 8.4L22.3 8.9L22.0 9.3L21.8 9.7L21.8 10.0L22.0 10.4L22.2 10.7L22.7 10.9L23.1 11.3L23.3 11.6L23.4 12.0L23.3 12.4L23.1 12.7L22.7 13.1L22.2 13.3L22.0 13.6L21.8 14.0L21.8 14.3L22.0 14.7L22.3 15.1L22.5 15.6L22.6 16.0L22.5 16.4L22.3 16.7L22.0 16.9L21.5 17.1L20.9 17.2L20.6 17.3L20.3 17.6L20.2 17.9L20.2 18.3L20.3 18.8L20.4 19.3L20.3 19.7L20.1 20.1L19.7 20.3L19.3 20.4L18.8 20.3L18.3 20.2L17.9 20.2L17.6 20.3L17.3 20.6L17.2 20.9L17.1 21.5L16.9 22.0L16.7 22.3L16.4 22.5L16.0 22.6L15.6 22.5L15.1 22.3L14.7 22.0L14.3 21.8L14.0 21.8L13.6 22.0L13.3 22.2L13.1 22.7L12.7 23.1L12.4 23.3L12.0 23.4L11.6 23.3L11.3 23.1L10.9 22.7L10.7 22.2L10.4 22.0L10.0 21.8L9.7 21.8L9.3 22.0L8.9 22.3L8.4 22.5L8.0 22.6L7.6 22.5L7.3 22.3L7.1 22.0L6.9 21.5L6.8 20.9L6.7 20.6L6.4 20.3L6.1 20.2L5.7 20.2L5.2 20.3L4.7 20.4L4.3 20.3L3.9 20.1L3.7 19.7L3.6 19.3L3.7 18.8L3.8 18.3L3.8 17.9L3.7 17.6L3.4 17.3L3.1 17.2L2.5 17.1L2.0 16.9L1.7 16.7L1.5 16.4L1.4 16.0L1.5 15.6L1.7 15.1L2.0 14.7L2.2 14.3L2.2 14.0L2.0 13.6L1.8 13.3L1.3 13.1L0.9 12.7L0.7 12.4L0.6 12.0L0.7 11.6L0.9 11.3L1.3 10.9L1.8 10.7L2.0 10.4L2.2 10.0L2.2 9.7L2.0 9.3L1.7 8.9L1.5 8.4L1.4 8.0L1.5 7.6L1.7 7.3L2.0 7.1L2.5 6.9L3.1 6.8L3.4 6.7L3.7 6.4L3.8 6.1L3.8 5.7L3.7 5.2L3.6 4.7L3.7 4.3L3.9 3.9L4.3 3.7L4.7 3.6L5.2 3.7L5.7 3.8L6.1 3.8L6.4 3.7L6.7 3.4L6.8 3.1L6.9 2.5L7.1 2.0L7.3 1.7L7.6 1.5L8.0 1.4L8.4 1.5L8.9 1.7L9.3 2.0L9.7 2.2L10.0 2.2L10.4 2.0L10.7 1.8L10.9 1.3L11.3 0.9L11.6 0.7Z";let SG=0;
+function sealSvg(k,sz){
+  const id='sg'+(++SG),c=k==='owner'?['#c58bff','#7a2cf0']:['#3aa7ff','#0a62ff'];
+  return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs><path d="'+SEALP+'" fill="url(#'+id+')"/><path d="M5.6 12.1L10 16.5L18.4 7.6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function badgeText(k){return k==='owner'?'Owner':'Member VIP'}
+function badgeHtml(k){return k==='owner'?sealSvg('owner',30):sealSvg('vip',22)+'<span>Member VIP</span>'}
+function setVipb(el,k){el.className='vipb '+(k==='owner'?'so':'vb');el.innerHTML=badgeHtml(k)}
+function vipTag(u){
+  const k=badgeOf(u),b=h('span','vipm');
+  b.innerHTML=sealSvg(k,'1.15em');
+  b.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none;font-size:inherit;filter:drop-shadow(0 1px 4px '+(k==='owner'?'rgba(122,44,240,.5)':'rgba(10,98,255,.5)')+')';
+  b.title=k==='owner'?'Owner':'VIP';b.setAttribute('aria-label',b.title);return b;
+}
 function nameEl(u,cls){const e=h('div',cls||'nm',u.name);if(badgeOf(u))e.append(vipTag(u));return e}
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 function typSend(on){
@@ -707,13 +716,13 @@ function fillBody(){
   [['chats',listChats],['status',storyGrid],['contacts',listContacts]].forEach(([k,fn])=>{const p=$('#p-'+k),st=p.scrollTop;p.textContent='';fn(p);p.scrollTop=st});
   buildProfile();setHead();updVip();updBadge();
 }
-function updVip(){const v=$('#vipb'),r=$('#rdm'),k=badgeOf(me),on=!!k;if(v){v.hidden=!on;v.textContent=badgeText(k);v.classList.toggle('ow',k==='owner')}if(r)r.hidden=k==='owner'}
+function updVip(){const v=$('#vipb'),r=$('#rdm'),k=badgeOf(me),on=!!k;if(v){v.hidden=!on;if(on)setVipb(v,k)}if(r)r.hidden=k==='owner'}
 /* Panel profil dibuat sekali supaya isian tidak hilang saat data lain diperbarui */
 function buildProfile(){
   const p=$('#p-profile');if(!p||p.firstChild)return;
   const f=h('div','form');
   form(f,me,'Simpan',d=>db.doc('users/'+uid).set(d,{merge:true}));
-  const vb=h('div','vipb','👑 Member VIP');vb.id='vipb';vb.hidden=true;f.insertBefore(vb,f.children[1]);
+  const vb=h('div','vipb vb');vb.id='vipb';vb.hidden=true;f.insertBefore(vb,f.children[1]);
   const tb=h('button','mini ghost','Tes notifikasi');tb.style.alignSelf='center';
   tb.onclick=async()=>{if(!('Notification' in window)){tb.textContent='Browser ini tidak mendukung';return}let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){tb.textContent='Izin notifikasi ditolak';return}showSys('RafChat','Notifikasi berhasil ✓','test');tb.textContent='Terkirim, cek bilah notifikasi'};
   const rd=h('div','redeem'),ri=h('input','fld'),rb=h('button','mini ghost','Tukar kode'),re=h('div','err');rd.id='rdm';
@@ -1632,7 +1641,7 @@ function openInfo(id){
 function showProfile(id){
   const u=users[id]||{name:'Pengguna'},o=h('div','sheet'),box=h('div','sc ctr'),av=avatar(u);
   av.classList.add('big');if(safePhoto(u.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(u.photo)}
-  const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)&&badgeOf(u)!=='owner'){const vp=h('div','vipb'+(badgeOf(u)==='owner'?' ow':''),badgeText(badgeOf(u)));vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
+  const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)==='vip'){const vp=h('div','vipb vb');vp.innerHTML=badgeHtml('vip');vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
   if(id!==uid){const pt=presence(u);if(pt)box.append(h('div','tm'+(pt==='online'?' onl':''),pt))}
   if(id!==uid){
     const row=h('div','sw'),go=f=>{o.remove();tab='chats';open(dmId(id));if(f)f()};
