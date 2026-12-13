@@ -1,305 +1,46 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // ---- Shop: saldo RC & langganan VIP ----
-    // Saldo hanya boleh: (1) diberi awal 5.000 RC sekali, (2) berkurang tepat sebesar harga item
-    // saat vipUntil diperpanjang (mingguan 10.000 RC / 7 hari, bulanan 50.000 RC / 30 hari).
-    function planPrice() { return request.resource.data.get('vipPlan', '') == 'w' ? 10000 : 50000; }
-    function planDur() { return request.resource.data.get('vipPlan', '') == 'w' ? 604800000 : 2592000000; }
-    function oldUntil() { return resource.data.get('vipUntil', 0); }
-    function nowMs() { return request.time.toMillis(); }
-    function prices() {
-      return {'fr1': 15000, 'fr2': 20000, 'fr3': 30000,
-              'nx1': 10000, 'nx2': 15000, 'nx3': 25000,
-              'ttl': 25000, 'sp1': 12000, 'sp2': 12000};
-    }
-    function oldOwn() { return resource.data.get('own', []); }
-    function newOwn() { return request.resource.data.get('own', []); }
-    function coinsOk() {
-      return (request.resource.data.get('rc', -1) == resource.data.get('rc', -1)
-              && request.resource.data.get('vipUntil', 0) == oldUntil()
-              && newOwn() == oldOwn())
-          || (!('rc' in resource.data)
-              && request.resource.data.get('rc', -1) == 5000
-              && request.resource.data.get('vipUntil', 0) == oldUntil()
-              && newOwn() == oldOwn())
-          || ('rc' in resource.data
-              && newOwn() == oldOwn()
-              && request.resource.data.get('vipPlan', '') in ['w', 'm']
-              && request.resource.data.rc >= 0
-              && request.resource.data.rc == resource.data.rc - planPrice()
-              && request.resource.data.vipUntil >= (oldUntil() > nowMs() - 300000 ? oldUntil() : nowMs() - 300000) + planDur()
-              && request.resource.data.vipUntil <= (oldUntil() > nowMs() + 300000 ? oldUntil() : nowMs() + 300000) + planDur())
-          || ('rc' in resource.data
-              && request.resource.data.get('vipUntil', 0) == oldUntil()
-              && request.resource.data.get('lastBuy', '') in prices()
-              && !(request.resource.data.lastBuy in oldOwn())
-              && newOwn() == oldOwn().concat([request.resource.data.lastBuy])
-              && request.resource.data.rc >= 0
-              && request.resource.data.rc == resource.data.rc - prices()[request.resource.data.lastBuy]);
-    }
-    // Item yang dipakai harus sudah dimiliki; gelar butuh item 'ttl' dan maksimal 20 huruf.
-    function equipOk() {
-      return (request.resource.data.get('frame', '') == '' || request.resource.data.frame in newOwn())
-          && (request.resource.data.get('nameFx', '') == '' || request.resource.data.nameFx in newOwn())
-          && (request.resource.data.get('title', '') == ''
-              || ('ttl' in newOwn() && request.resource.data.title is string && request.resource.data.title.size() <= 20));
-    }
-    function ridOk() {
-      return request.resource.data.get('rid', '') == resource.data.get('rid', '')
-          || (resource.data.get('rid', '') == ''
-              && request.resource.data.rid is string
-              && request.resource.data.rid.matches('[0-9]{8}')
-              && getAfter(/databases/$(database)/documents/rids/$(request.resource.data.rid)).data.uid == request.auth.uid);
-    }
-    match /rids/{rid} {
-      allow get: if request.auth != null;
-      allow list: if false;
-      allow create: if request.auth != null
-        && rid.matches('[0-9]{8}')
-        && request.resource.data.uid == request.auth.uid;
-    }
-    match /users/{uid} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 25
-        && (!('photo' in request.resource.data)
-            || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
-        && !('vip' in request.resource.data)
-        && !('role' in request.resource.data)
-        && !('rc' in request.resource.data)
-        && !('rid' in request.resource.data)
-        && !('vipUntil' in request.resource.data)
-        && !('own' in request.resource.data)
-        && !('frame' in request.resource.data)
-        && !('nameFx' in request.resource.data)
-        && !('title' in request.resource.data);
-      allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 25
-        && (!('photo' in request.resource.data)
-            || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
-        && coinsOk()
-        && equipOk()
-        && ridOk()
-        && (request.resource.data.get('vip', false) == resource.data.get('vip', false)
-            || (request.resource.data.vip == true
-                && resource.data.get('vip', false) == false
-                && request.resource.data.vipCode is string
-                && !exists(/databases/$(database)/documents/redeemed/$(request.resource.data.vipCode))
-                && getAfter(/databases/$(database)/documents/redeemed/$(request.resource.data.vipCode)).data.usedBy == request.auth.uid))
-        && (request.resource.data.get('role', '') == resource.data.get('role', '')
-            || (request.resource.data.role == 'owner'
-                && request.resource.data.ownerCode is string
-                && !exists(/databases/$(database)/documents/redeemed/$(request.resource.data.ownerCode))
-                && getAfter(/databases/$(database)/documents/redeemed/$(request.resource.data.ownerCode)).data.usedBy == request.auth.uid));
-    }
-    match /redeemed/{code} {
-      allow get: if request.auth != null;
-      allow list: if false;
-      allow create: if request.auth != null && request.resource.data.usedBy == request.auth.uid;
-    }
-    match /typing/{id} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == id
-        && request.resource.data.chat is string
-        && request.resource.data.chat.size() <= 200
-        && request.resource.data.typing is bool;
-    }
-    match /channels/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.owner == request.auth.uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 1
-        && request.resource.data.name.size() <= 30
-        && (!('about' in request.resource.data)
-            || (request.resource.data.about is string && request.resource.data.about.size() <= 160))
-        && (!('photo' in request.resource.data)
-            || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
-        && request.resource.data.fc == 1;
-      allow update: if request.auth != null
-        && ((resource.data.owner == request.auth.uid
-             && request.resource.data.owner == resource.data.owner
-             && request.resource.data.name is string
-             && request.resource.data.name.size() >= 1
-             && request.resource.data.name.size() <= 30
-             && (!('about' in request.resource.data)
-                 || (request.resource.data.about is string && request.resource.data.about.size() <= 160))
-             && (!('photo' in request.resource.data)
-                 || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
-             && (!('admins' in request.resource.data)
-                 || (request.resource.data.admins is list && request.resource.data.admins.size() <= 20))
-             && (!('adminInv' in request.resource.data)
-                 || (request.resource.data.adminInv is list && request.resource.data.adminInv.size() <= 20)))
-            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fc'])
-                && request.resource.data.fc is int
-                && request.resource.data.fc >= 0
-                && request.resource.data.fc - resource.data.get('fc', 0) <= 1
-                && resource.data.get('fc', 0) - request.resource.data.fc <= 1)
-            || (request.auth.uid in resource.data.get('admins', [])
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last']))
-            || (request.auth.uid in resource.data.get('adminInv', [])
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['admins', 'adminInv'])
-                && request.resource.data.admins.toSet().difference(resource.data.get('admins', []).toSet()) == [request.auth.uid].toSet()
-                && resource.data.get('admins', []).toSet().difference(request.resource.data.admins.toSet()).size() == 0
-                && !(request.auth.uid in request.resource.data.adminInv)
-                && request.resource.data.adminInv.toSet().difference(resource.data.get('adminInv', []).toSet()).size() == 0)
-            || (request.auth.uid in resource.data.get('adminInv', [])
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminInv'])
-                && !(request.auth.uid in request.resource.data.adminInv)
-                && request.resource.data.adminInv.toSet().difference(resource.data.get('adminInv', []).toSet()).size() == 0)
-            || (request.auth.uid in resource.data.get('admins', [])
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['admins'])
-                && !(request.auth.uid in request.resource.data.admins)
-                && request.resource.data.admins.toSet().difference(resource.data.get('admins', []).toSet()).size() == 0));
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
-      match /posts/{pid} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null
-          && (get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid
-              || request.auth.uid in get(/databases/$(database)/documents/channels/$(id)).data.get('admins', []))
-          && request.resource.data.from == request.auth.uid
-          && request.resource.data.text is string
-          && request.resource.data.text.size() <= 1000
-          && (!('url' in request.resource.data)
-              || (request.resource.data.url is string && request.resource.data.url.size() < 900000));
-        allow delete: if request.auth != null
-          && (get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid
-              || request.auth.uid in get(/databases/$(database)/documents/channels/$(id)).data.get('admins', []));
-      }
-      match /members/{mid} {
-        allow read: if request.auth != null;
-        allow create, update: if request.auth != null
-          && mid == request.auth.uid
-          && request.resource.data.uid == request.auth.uid;
-        allow delete: if request.auth != null
-          && (mid == request.auth.uid
-              || get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid);
-      }
-    }
-    match /contacts/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.list is list
-        && request.resource.data.list.size() <= 500;
-    }
-    match /calls/{id} {
-      allow read: if request.auth != null
-        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
-      allow create: if request.auth != null && request.resource.data.from == request.auth.uid;
-      allow update: if request.auth != null
-        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
-    }
-    match /groups/{gid} {
-      allow read: if request.auth != null && request.auth.uid in resource.data.members;
-      allow create: if request.auth != null
-        && request.resource.data.owner == request.auth.uid
-        && request.auth.uid in request.resource.data.members
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 30
-        && request.resource.data.members.size() <= 100;
-      allow update: if request.auth != null && resource.data.owner == request.auth.uid
-        && (!('photo' in request.resource.data) || request.resource.data.photo.size() < 80000);
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
-    }
-    match /stories/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.exp is number
-        && request.resource.data.type in ['image', 'text', 'video']
-        && (!('url' in request.resource.data)
-            || (request.resource.data.url is string && request.resource.data.url.size() < 900000))
-        && (!('text' in request.resource.data)
-            || (request.resource.data.text is string && request.resource.data.text.size() <= 300));
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
-    }
-    match /msgs/{id} {
-      allow read: if request.auth != null;
-      allow delete: if request.auth != null && resource.data.from == request.auth.uid;
-      allow update: if request.auth != null
-        && (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
-            && request.resource.data.reactions is map)
-          || (resource.data.get('once', false) == true
-              && resource.data.from != request.auth.uid
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedBy', 'url'])
-              && request.resource.data.viewedBy.diff(resource.data.get('viewedBy', {})).affectedKeys().hasOnly([request.auth.uid])
-              && request.resource.data.viewedBy[request.auth.uid] is number
-              && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['url'])
-                  || (!('url' in request.resource.data)
-                      && resource.data.chat != 'general'
-                      && !resource.data.chat.matches('g:.*')
-                      && request.auth.uid in resource.data.chat.split('[|]'))))
-          || (resource.data.from == request.auth.uid
-              && !('type' in resource.data)
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited'])
-              && request.resource.data.text is string
-              && request.resource.data.text.size() <= 1000
-              && request.resource.data.edited == true
-              && request.time.toMillis() < resource.data.ts + 900000)
-          || (resource.data.from == request.auth.uid
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['del', 'text', 'url', 'name', 'size', 'dur', 'poll', 'votes', 'lat', 'lng', 'cuid', 'cname', 'reply', 'mentions'])
-              && request.resource.data.del == true)
-          || (resource.data.chat == 'general'
-              && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner'
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['del', 'text', 'url', 'name', 'size', 'dur', 'poll', 'votes', 'lat', 'lng', 'cuid', 'cname', 'reply', 'mentions'])
-              && request.resource.data.del == true)
-          || (resource.data.get('type', '') == 'poll'
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
-              && request.resource.data.votes.diff(resource.data.get('votes', {})).affectedKeys().hasOnly([request.auth.uid])
-              && (!(request.auth.uid in request.resource.data.votes) || request.resource.data.votes[request.auth.uid] is int))
-        );
-      allow create: if request.auth != null
-        && request.resource.data.from == request.auth.uid
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 1000
-        && (!('once' in request.resource.data)
-            || (request.resource.data.once == true
-                && request.resource.data.type in ['image', 'video']))
-        && (!('url' in request.resource.data)
-            || (request.resource.data.url is string && request.resource.data.url.size() < 900000))
-        && (!('reply' in request.resource.data)
-            || (request.resource.data.reply is map
-                && request.resource.data.reply.text is string
-                && request.resource.data.reply.text.size() <= 200))
-        && (!('poll' in request.resource.data)
-            || (request.resource.data.poll.o is list
-                && request.resource.data.poll.o.size() >= 2
-                && request.resource.data.poll.o.size() <= 6))
-        && (!('exp' in request.resource.data) || request.resource.data.exp is number);
-    }
-    // Nama & foto Grup Umum: semua pengguna boleh baca, hanya owner yang boleh mengubah.
-    match /appcfg/{id} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && id == 'general'
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner'
-        && (!('name' in request.resource.data)
-            || (request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30))
-        && (!('photo' in request.resource.data)
-            || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000));
-    }
-    match /stickers/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner'
-        && request.resource.data.by == request.auth.uid
-        && request.resource.data.url is string
-        && request.resource.data.url.size() < 300000
-        && request.resource.data.url.matches('data:image/.*');
-      allow update: if false;
-      allow delete: if request.auth != null
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner';
-    }
-    match /chatx/{id} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-        && (!('pin' in request.resource.data)
-            || (request.resource.data.pin.text is string && request.resource.data.pin.text.size() <= 120))
-        && (!('ttl' in request.resource.data)
-            || (request.resource.data.ttl is number && request.resource.data.ttl >= 0 && request.resource.data.ttl <= 7776000000));
-    }
-  }
-}
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>RafChat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#05090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="RafChat adalah aplikasi chat real-time mirip WhatsApp. Pengguna baru mengisi profil (nama, info, warna avatar), lalu melihat daftar obrolan, kontak, grup umum, dan mengirim pesan. Tampilan modern kaca (glassmorphism) dengan latar abstrak beranimasi, mode gelap dan terang, serta badge belum dibaca.">
+<link rel="stylesheet" href="css/style.css?v=lg28"><style>*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}</style><style id="splash-css">
+#splash{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle at 30% 20%,rgba(33,192,99,.38),transparent 55%),radial-gradient(circle at 80% 90%,rgba(14,165,160,.3),transparent 55%),#05090d;color:#fff;transition:opacity .55s ease,transform .55s cubic-bezier(.5,0,.2,1),filter .55s}
+#splash.out{opacity:0;transform:scale(1.12);filter:blur(10px);pointer-events:none}
+#splash .lg{position:relative;width:112px;height:112px;display:grid;place-items:center}
+#splash .lg img{width:112px;height:112px;border-radius:28px;box-shadow:0 14px 50px rgba(33,192,99,.45);animation:spLogo 1.1s cubic-bezier(.34,1.56,.64,1) both}
+#splash .lg::before,#splash .lg::after{content:"";position:absolute;inset:0;border-radius:32px;border:2px solid rgba(33,192,99,.55);animation:spRing 1.6s ease-out infinite .4s;opacity:0}
+#splash .lg::after{animation-delay:1.2s}
+#splash .wm{display:flex;font-size:30px;font-weight:700;letter-spacing:.5px}
+#splash .wm span{display:inline-block;animation:spLetter .6s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(.6s + var(--i)*.09s)}
+#splash .dots{display:flex;gap:7px;animation:ciMid .4s 1.3s both}
+#splash .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.75);animation:tdot 1s infinite}
+#splash .dots i:nth-child(2){animation-delay:.15s}#splash .dots i:nth-child(3){animation-delay:.3s}
+@keyframes spLogo{0%{opacity:0;transform:scale(.3) rotate(-14deg)}60%{opacity:1;transform:scale(1.12) rotate(3deg)}80%{transform:scale(.96) rotate(-1deg)}100%{opacity:1;transform:none}}
+@keyframes spRing{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes spLetter{from{opacity:0;transform:translateY(22px) scale(.6)}to{opacity:1;transform:none}}
+body.booted #app{animation:appBoot .75s cubic-bezier(.34,1.3,.5,1) both}
+@keyframes appBoot{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash,#splash *{animation:none!important;transition:opacity .2s!important}#splash.out{transform:none;filter:none}body.booted #app{animation:none}}
+
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+@keyframes ciMid{0%{opacity:0;transform:scale(.97)}100%{opacity:1;transform:none}}
+</style></head><body><div id="bgx"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="g1"><stop offset="0" stop-color="#21c063"/><stop offset="1" stop-color="#21c063" stop-opacity="0"/></radialGradient><radialGradient id="g2"><stop offset="0" stop-color="#a3b3ad"/><stop offset="1" stop-color="#a3b3ad" stop-opacity="0"/></radialGradient><radialGradient id="g3"><stop offset="0" stop-color="#8fa09a"/><stop offset="1" stop-color="#8fa09a" stop-opacity="0"/></radialGradient><radialGradient id="g4"><stop offset="0" stop-color="#b5c2bd"/><stop offset="1" stop-color="#b5c2bd" stop-opacity="0"/></radialGradient></defs><circle class="o o1" style="--x:80px;--y:120px" cx="70" cy="130" r="200" fill="url(#g1)"/><circle class="o o2" style="--x:-90px;--y:110px" cx="350" cy="310" r="190" fill="url(#g2)"/><circle class="o o3" style="--x:70px;--y:-130px" cx="110" cy="620" r="220" fill="url(#g3)"/><circle class="o o4" style="--x:-80px;--y:-90px" cx="340" cy="750" r="170" fill="url(#g4)"/><g fill="none" stroke="currentColor" stroke-width="1" opacity=".09"><path d="M-20 300C80 240 160 380 260 320S400 260 430 330"><animate attributeName="d" dur="14s" repeatCount="indefinite" values="M-20 300C80 240 160 380 260 320S400 260 430 330;M-20 320C90 380 170 240 260 300S390 360 430 300;M-20 300C80 240 160 380 260 320S400 260 430 330"/></path><path d="M-20 520C70 470 170 600 270 540S390 480 430 560"><animate attributeName="d" dur="18s" repeatCount="indefinite" values="M-20 520C70 470 170 600 270 540S390 480 430 560;M-20 540C100 590 160 460 270 520S380 590 430 520;M-20 520C70 470 170 600 270 540S390 480 430 560"/></path><path d="M-20 90C100 40 180 150 280 100S380 60 430 120"><animate attributeName="d" dur="16s" repeatCount="indefinite" values="M-20 90C100 40 180 150 280 100S380 60 430 120;M-20 110C90 150 190 40 280 90S390 140 430 90;M-20 90C100 40 180 150 280 100S380 60 430 120"/></path></g><g fill="currentColor" opacity=".3"><circle cx="60" cy="400" r="2"><animate attributeName="cy" values="400;375;400" dur="6s" repeatCount="indefinite"/></circle><circle cx="330" cy="180" r="2.5"><animate attributeName="cy" values="180;205;180" dur="7s" repeatCount="indefinite"/></circle><circle cx="210" cy="680" r="2"><animate attributeName="cy" values="680;655;680" dur="5s" repeatCount="indefinite"/></circle><circle cx="150" cy="230" r="1.5"><animate attributeName="cy" values="230;250;230" dur="8s" repeatCount="indefinite"/></circle><circle cx="370" cy="560" r="2"><animate attributeName="cy" values="560;540;560" dur="6.5s" repeatCount="indefinite"/></circle></g></svg></div><div id="app"><div class="empty">Memuat…</div></div>
+<div id="splash"><div class="lg"><img src="icons/icon-192.png" alt=""></div><div class="wm"><span style="--i:0">R</span><span style="--i:1">a</span><span style="--i:2">f</span><span style="--i:3">C</span><span style="--i:4">h</span><span style="--i:5">a</span><span style="--i:6">t</span></div><div class="dots"><i></i><i></i><i></i></div></div>
+<script>(function(){var t0=Date.now(),done=false;function go(){if(done)return;done=true;var s=document.getElementById("splash");if(!s)return;var w=Math.max(0,2000-(Date.now()-t0));setTimeout(function(){s.classList.add("out");document.body.classList.add("booted");setTimeout(function(){s.remove()},650)},w)}window.addEventListener("load",go);setTimeout(go,5000)})()</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/firebase-backend.js"></script>
+<script src="js/turn-config.js"></script>
+<script src="js/config.js"></script>
+<script src="js/redeem-codes.js?v=lg28"></script>
+<script src="js/emoji-ios.js?v=lg28"></script>
+<script src="js/app.js?v=lg28"></script></body></html>
+
