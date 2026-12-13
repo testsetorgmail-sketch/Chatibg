@@ -708,10 +708,53 @@ function form(box,init,label,cb){
     try{await cb({uid,name,about:a.value.trim()||'Halo! Saya pakai RafChat',color,photo});err.textContent='Tersimpan ✓'}catch(e){err.textContent='Gagal menyimpan: '+(e.code||e.message)}btn.disabled=false};
   pr.append(pick,del);box.append(av,pr,sw,n,a,btn,err,fi);
 }
-function onboard(){
+/* ===== Login Google (tautkan ke akun anonim, uid & profil tetap) ===== */
+const GLOGO='<svg viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.9 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+function gBtn(label,fn){
+  const b=h('button','gbtn'),i=h('span','gi');i.innerHTML=GLOGO;b.append(i,h('span',null,label));
+  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.classList.add('wait');try{await fn()}catch(e){const m=gErrMsg(e);if(m)toast(m)}b.disabled=false;b.classList.remove('wait')};
+  return b;
+}
+function gUser(){try{const u=firebase.auth().currentUser;return u&&(u.providerData||[]).find(x=>x.providerId==='google.com')||null}catch(e){return null}}
+function gErrMsg(e){
+  const c=(e&&e.code)||'';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return '';
+  if(c==='auth/popup-blocked')return 'Popup diblokir browser. Izinkan popup lalu coba lagi';
+  if(c==='auth/operation-not-allowed')return 'Login Google belum diaktifkan di Firebase (Authentication > Sign-in method)';
+  if(c==='auth/unauthorized-domain')return 'Domain ini belum didaftarkan di Firebase (Authentication > Settings > Authorized domains)';
+  if(c==='auth/network-request-failed')return 'Koneksi bermasalah, coba lagi';
+  return 'Gagal login Google: '+(c||(e&&e.message)||'error');
+}
+async function googleConnect(askSwitch){
+  const A=firebase.auth(),prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+  const cu=A.currentUser;if(!cu)throw new Error('Belum masuk');
+  if(gUser())return{linked:true};
+  try{const r=await cu.linkWithPopup(prov);return{linked:true,user:r.user}}
+  catch(e){
+    if(e&&(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use')&&e.credential){
+      if(askSwitch&&!confirm('Akun Google ini sudah punya profil RafChat. Masuk ke akun itu? Profil di perangkat ini akan diganti.'))return{};
+      await A.signInWithCredential(e.credential);toast('Masuk ke akun yang sudah ada…');setTimeout(()=>location.reload(),600);return{switched:true};
+    }
+    throw e;
+  }
+}
+function googleSec(){
+  const w=h('div','gsec');
+  const draw=()=>{
+    w.textContent='';const g=gUser();
+    if(g){w.append(h('div','tm','Akun Google'),h('div','gok','✓ Terhubung · '+(g.email||g.displayName||'Google')))}
+    else w.append(h('div','tm','Hubungkan Google agar akunmu aman dan bisa dibuka di perangkat lain'),gBtn('Hubungkan Google',async()=>{const r=await googleConnect(true);if(r.linked){toast('Google terhubung');draw()}}));
+  };
+  draw();return w;
+}
+function onboard(init){
   screen='onboard';app.textContent='';
+  init=init||{};
   const f=h('div','form');f.append(logo(),h('h2',null,'Lengkapi profilmu'),h('p',null,'Isi dulu nama dan info singkat sebelum mulai mengobrol.'));
-  form(f,{},'Mulai',d=>db.doc('users/'+uid).set(d));
+  const g=gUser();
+  if(g)f.append(h('div','gok','✓ Google terhubung · '+(g.email||'')));
+  else f.append(gBtn('Lanjutkan dengan Google',async()=>{const r=await googleConnect(false);if(r.linked){const u=gUser()||{};toast('Terhubung sebagai '+(u.email||'Google'));onboard({name:String(u.displayName||'').slice(0,25)})}}),h('div','gor','atau isi manual'));
+  form(f,init,'Mulai',d=>db.doc('users/'+uid).set(d));
   const w=h('div');w.style.overflow='auto';w.append(f);app.append(w);
 }
 const TABS=['chats','status','contacts','profile'];
@@ -817,7 +860,7 @@ function buildProfile(){
   lc.onchange=()=>{lite=lc.checked;try{localStorage.setItem('rc_lite',lite?'1':'0')}catch(e){}if(lite){typStop();if(db&&uid&&me&&!me.hideSeen)db.doc('users/'+uid).update({on:false,seen:Date.now()}).catch(()=>{})}else{pingSeen(true);if(openChat)typListen()}};
   const pk=h('button','mini ghost',pinOn()?'Kunci aplikasi: aktif':'Kunci aplikasi (PIN)');pk.style.alignSelf='center';pk.onclick=()=>pinMenu(pk);
   const iv=h('button','mini ghost','Undang teman');iv.style.alignSelf='center';iv.onclick=inviteApp;
-  f.append(pr,lt,pk,iv,tb,rd);p.append(f);
+  f.append(googleSec(),pr,lt,pk,iv,tb,rd);p.append(f);
 }
 function rowEl(info,line,time,un,go,hold){
   const r=h('div','row'),mid=h('div','mid'),l1=h('div','l1'),l2=h('div','l2');
