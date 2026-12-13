@@ -712,7 +712,7 @@ function form(box,init,label,cb){
 const GLOGO='<svg viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.9 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 function gBtn(label,fn){
   const b=h('button','gbtn'),i=h('span','gi');i.innerHTML=GLOGO;b.append(i,h('span',null,label));
-  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.classList.add('wait');try{await fn()}catch(e){const m=gErrMsg(e);if(m)toast(m)}b.disabled=false;b.classList.remove('wait')};
+  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.classList.add('wait');try{await fn()}catch(e){const m=gErrMsg(e);if(m){toast(m);console.error('Google login',e)}}b.disabled=false;b.classList.remove('wait')};
   return b;
 }
 function gUser(){try{const u=firebase.auth().currentUser;return u&&(u.providerData||[]).find(x=>x.providerId==='google.com')||null}catch(e){return null}}
@@ -723,7 +723,8 @@ function gErrMsg(e){
   if(c==='auth/operation-not-allowed')return 'Login Google belum diaktifkan di Firebase (Authentication > Sign-in method)';
   if(c==='auth/unauthorized-domain')return 'Domain ini belum didaftarkan di Firebase (Authentication > Settings > Authorized domains)';
   if(c==='auth/network-request-failed')return 'Koneksi bermasalah, coba lagi';
-  return 'Gagal login Google: '+(c||(e&&e.message)||'error');
+  if(c==='auth/web-storage-unsupported'||c==='auth/operation-not-supported-in-this-environment')return 'Browser ini tidak mendukung login Google. Buka lewat Chrome atau Safari biasa';
+  return 'Gagal login Google: '+(c||'error')+((e&&e.message)?' — '+String(e.message).replace(/^Firebase: /,'').slice(0,120):'');
 }
 async function googleConnect(askSwitch){
   const A=firebase.auth(),prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
@@ -734,6 +735,13 @@ async function googleConnect(askSwitch){
     if(e&&(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use')&&e.credential){
       if(askSwitch&&!confirm('Akun Google ini sudah punya profil RafChat. Masuk ke akun itu? Profil di perangkat ini akan diganti.'))return{};
       await A.signInWithCredential(e.credential);toast('Masuk ke akun yang sudah ada…');setTimeout(()=>location.reload(),600);return{switched:true};
+    }
+    const soft=['auth/invalid-argument','auth/argument-error','auth/internal-error','auth/invalid-credential','auth/missing-or-invalid-nonce'];
+    if(e&&soft.includes(e.code)){
+      if(!askSwitch||confirm('Menautkan Google gagal ('+e.code+'). Masuk langsung dengan Google saja? Kalau akun Google ini belum punya profil, kamu akan diminta membuat profil baru.')){
+        await A.signInWithPopup(prov);toast('Masuk dengan Google…');setTimeout(()=>location.reload(),600);return{switched:true};
+      }
+      return{};
     }
     throw e;
   }
