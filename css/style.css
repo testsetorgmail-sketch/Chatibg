@@ -718,3 +718,29 @@ body.booted #app{animation:appBoot .75s cubic-bezier(.34,1.3,.5,1) both}
 .shc{text-align:center}
 .myid{align-self:center;border:0;background:var(--chip);color:var(--tx2);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
 .myid[hidden]{display:none}
+
+/* ===== Item Shop: bingkai, efek nama, gelar ===== */
+.av.fr-neon{box-shadow:0 0 0 2px var(--base),0 0 0 4px #22ff88,0 0 18px 4px rgba(34,255,136,.65)}
+.av.fr-gold{box-shadow:0 0 0 2px var(--base),0 0 0 4px #ffc928,0 0 16px 3px rgba(255,170,0,.6)}
+.av.fr-rb{animation:frRb 3.2s linear infinite}
+@keyframes frRb{
+0%,100%{box-shadow:0 0 0 2px var(--base),0 0 0 4px #ff3b6b,0 0 16px 3px rgba(255,59,107,.6)}
+20%{box-shadow:0 0 0 2px var(--base),0 0 0 4px #ffb020,0 0 16px 3px rgba(255,176,32,.6)}
+40%{box-shadow:0 0 0 2px var(--base),0 0 0 4px #22ff88,0 0 16px 3px rgba(34,255,136,.6)}
+60%{box-shadow:0 0 0 2px var(--base),0 0 0 4px #3aa7ff,0 0 16px 3px rgba(58,167,255,.6)}
+80%{box-shadow:0 0 0 2px var(--base),0 0 0 4px #c58bff,0 0 16px 3px rgba(197,139,255,.6)}}
+.nx-neon{color:#22ff88!important;text-shadow:0 0 8px rgba(34,255,136,.7)}
+.nx-gold,.nx-rb{color:transparent!important;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-size:200% 100%}
+.nx-gold{background-image:linear-gradient(90deg,#ffe36e,#ff9a00,#ffe36e)}
+.nx-rb{background-image:linear-gradient(90deg,#ff3b6b,#ffb020,#22ff88,#3aa7ff,#c58bff,#ff3b6b);animation:nxRb 4s linear infinite}
+@keyframes nxRb{to{background-position:200% 0}}
+@media (prefers-reduced-motion:reduce){.av.fr-rb,.nx-rb{animation:none}}
+.ttlp{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.62em;font-weight:700;vertical-align:middle;background:linear-gradient(135deg,#f9d423,#ff9a00);color:#3a2500;-webkit-text-fill-color:#3a2500;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shp{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:20px;background:var(--glass);border:1px solid var(--gb);box-shadow:var(--sh)}
+.shpv{flex:none;width:60px;height:60px;display:grid;place-items:center;border-radius:16px;background:rgba(128,128,128,.12);font-size:26px;overflow:visible}
+.shpv .av{width:42px;height:42px;font-size:18px}
+.shpv img{width:52px;height:52px;object-fit:contain}
+.shpv b{font-size:22px}
+.shp .sht{flex:1;min-width:0}
+.shp .mini.go{padding:10px 12px;font-size:13px}
+.shp .mini.go.ghost{background:var(--chip);color:var(--tx2);box-shadow:none}
