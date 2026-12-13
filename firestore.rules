@@ -1,6 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ---- Shop: saldo RC & langganan VIP ----
+    // Saldo hanya boleh: (1) diberi awal 5.000 RC sekali, (2) berkurang tepat sebesar harga item
+    // saat vipUntil diperpanjang (mingguan 10.000 RC / 7 hari, bulanan 50.000 RC / 30 hari).
+    function planPrice() { return request.resource.data.get('vipPlan', '') == 'w' ? 10000 : 50000; }
+    function planDur() { return request.resource.data.get('vipPlan', '') == 'w' ? 604800000 : 2592000000; }
+    function oldUntil() { return resource.data.get('vipUntil', 0); }
+    function nowMs() { return request.time.toMillis(); }
+    function coinsOk() {
+      return (request.resource.data.get('rc', -1) == resource.data.get('rc', -1)
+              && request.resource.data.get('vipUntil', 0) == oldUntil())
+          || (!('rc' in resource.data)
+              && request.resource.data.get('rc', -1) == 5000
+              && request.resource.data.get('vipUntil', 0) == oldUntil())
+          || ('rc' in resource.data
+              && request.resource.data.get('vipPlan', '') in ['w', 'm']
+              && request.resource.data.rc >= 0
+              && request.resource.data.rc == resource.data.rc - planPrice()
+              && request.resource.data.vipUntil >= (oldUntil() > nowMs() - 300000 ? oldUntil() : nowMs() - 300000) + planDur()
+              && request.resource.data.vipUntil <= (oldUntil() > nowMs() + 300000 ? oldUntil() : nowMs() + 300000) + planDur());
+    }
+    function ridOk() {
+      return request.resource.data.get('rid', '') == resource.data.get('rid', '')
+          || (resource.data.get('rid', '') == ''
+              && request.resource.data.rid is string
+              && request.resource.data.rid.matches('[0-9]{8}')
+              && getAfter(/databases/$(database)/documents/rids/$(request.resource.data.rid)).data.uid == request.auth.uid);
+    }
+    match /rids/{rid} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && rid.matches('[0-9]{8}')
+        && request.resource.data.uid == request.auth.uid;
+    }
     match /users/{uid} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -9,12 +43,17 @@ service cloud.firestore {
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
         && !('vip' in request.resource.data)
-        && !('role' in request.resource.data);
+        && !('role' in request.resource.data)
+        && !('rc' in request.resource.data)
+        && !('rid' in request.resource.data)
+        && !('vipUntil' in request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 25
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
+        && coinsOk()
+        && ridOk()
         && (request.resource.data.get('vip', false) == resource.data.get('vip', false)
             || (request.resource.data.vip == true
                 && resource.data.get('vip', false) == false
