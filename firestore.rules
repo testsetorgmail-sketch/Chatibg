@@ -138,6 +138,8 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 25
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
+        && (!('cover' in request.resource.data)
+            || (request.resource.data.cover is string && request.resource.data.cover.size() < 110000))
         && !('vip' in request.resource.data)
         && !('role' in request.resource.data)
         && !('rc' in request.resource.data)
@@ -156,6 +158,8 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 25
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
+        && (!('cover' in request.resource.data)
+            || (request.resource.data.cover is string && request.resource.data.cover.size() < 110000))
         && coinsOk()
         && equipOk()
         && ridOk()
