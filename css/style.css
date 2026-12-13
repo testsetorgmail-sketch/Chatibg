@@ -754,8 +754,8 @@ body.booted #app{animation:appBoot .75s cubic-bezier(.34,1.3,.5,1) both}
 .ssg{grid-auto-rows:auto;align-items:start}
 .sst{aspect-ratio:auto;display:block;height:var(--ts,72px);padding:0;min-width:0;min-height:0;position:relative;overflow:hidden}
 .sst::before{display:none}
-.sst>img{display:none}
-.sst{background-repeat:no-repeat;background-position:center;background-size:70% 70%}
+/* Gambar stiker: <img> berukuran piksel pasti di tengah tile (background SVG salah posisi/skala di iOS WebKit) */
+.sst>img{display:block;position:absolute;left:50%;top:50%;width:calc(var(--ts,72px)*.8);height:calc(var(--ts,72px)*.8);margin:calc(var(--ts,72px)*-.4) 0 0 calc(var(--ts,72px)*-.4);max-width:none;max-height:none;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 .sst.sstn{display:flex;padding:4px;box-sizing:border-box}
 /* Stiker di chat: semua stiker (biasa & premium) ukuran besar */
 .stk img{width:min(250px,68vw);height:min(250px,68vw);object-fit:contain;display:block}
