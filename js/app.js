@@ -219,10 +219,29 @@ function sendLoc(){
     try{await db.collection('msgs').add(withReply({chat,from:uid,type:'loc',text:'📍 Lokasi',lat,lng,ts:Date.now()}));sendSnd()}catch(e){toast('Gagal mengirim lokasi: '+(e.code||'error'))}
   },e=>toast(e&&e.code===1?'Izin lokasi ditolak':'Lokasi tidak tersedia'),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
+function mapsWeb(lat,lng){return'https://www.google.com/maps/search/?api=1&query='+lat+','+lng}
+function openMaps(lat,lng,mode){
+  const web=mapsWeb(lat,lng),ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua),and=/Android/i.test(ua);
+  if(mode==='web'||(!ios&&!and)){window.open(web,'_blank','noopener');return}
+  if(and){location.href='intent://www.google.com/maps/search/?api=1&query='+lat+','+lng+'#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url='+encodeURIComponent(web)+';end';return}
+  /* iOS: coba aplikasi Google Maps, kalau tidak terbuka dalam ~1,2 dtk buka versi web */
+  let left=false;const onv=()=>{if(document.hidden)left=true};document.addEventListener('visibilitychange',onv);
+  location.href='comgooglemaps://?q='+lat+','+lng+'&center='+lat+','+lng+'&zoom=16';
+  setTimeout(()=>{document.removeEventListener('visibilitychange',onv);if(!left&&!document.hidden)window.open(web,'_blank','noopener')},1200);
+}
 function locEl(m){
   const ok=Number.isFinite(m.lat)&&Number.isFinite(m.lng)&&Math.abs(m.lat)<=90&&Math.abs(m.lng)<=180,w=h('div','loc');
-  w.append(h('div','lp','📍'),h('div','lt','Lokasi'),h('div','tm',ok?m.lat.toFixed(5)+', '+m.lng.toFixed(5):'Lokasi tidak valid'));
-  if(ok){const b=h('button','mini','Buka di Peta');b.onclick=e=>{e.stopPropagation();window.open('https://www.google.com/maps?q='+m.lat+','+m.lng,'_blank','noopener')};w.append(b)}
+  if(!ok){w.append(h('div','lp','📍'),h('div','lt','Lokasi'),h('div','tm','Lokasi tidak valid'));return w}
+  const pvw=h('div','lpv'),fr=h('iframe');
+  fr.src='https://maps.google.com/maps?q='+m.lat+','+m.lng+'&z=16&output=embed&hl=id';
+  fr.loading='lazy';fr.setAttribute('referrerpolicy','no-referrer');fr.setAttribute('tabindex','-1');fr.title='Pratinjau lokasi';
+  const tap=h('button','lpt');tap.setAttribute('aria-label','Buka di Google Maps');
+  tap.onclick=e=>{e.stopPropagation();window.open(mapsWeb(m.lat,m.lng),'_blank','noopener')};
+  pvw.append(fr,tap);
+  const row=h('div','lbr'),ap=h('button','mini','Buka di aplikasi'),wb=h('button','mini ghost','Buka di web');
+  ap.onclick=e=>{e.stopPropagation();openMaps(m.lat,m.lng,'app')};wb.onclick=e=>{e.stopPropagation();openMaps(m.lat,m.lng,'web')};
+  row.append(ap,wb);
+  w.append(pvw,h('div','lt','📍 Lokasi'),h('div','tm',m.lat.toFixed(5)+', '+m.lng.toFixed(5)),row);
   return w;
 }
 function contactPick(){
