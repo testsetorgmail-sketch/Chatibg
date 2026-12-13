@@ -361,7 +361,7 @@ function stickerPane(box){
       Object.entries(STK_PACKS).forEach(([pid,pk])=>{
         if(!hasOwn(me,pid))return;any=true;
         const hd=h('div','ssh',pk.n);hd.style.cssText+='font-weight:700;color:var(--tx);padding:6px 6px 0';grid.append(hd);
-        pk.items.forEach((_,i)=>{const u=premStk(pid,i),t=h('div','sst'),im=h('img');im.src=u;im.alt='Stiker';t.onclick=()=>send(premMark(pid,i));t.append(im);grid.append(t)});
+        pk.items.forEach((_,i)=>{const u=premStkS(pid,i),t=h('div','sst'),im=h('img');im.src=u;im.alt='Stiker';t.onclick=()=>send(premMark(pid,i));t.append(im);grid.append(t)});
       });
       if(!any)hint('Belum punya paket stiker premium. Beli di tab Shop (ikon toko di bawah).');
       return;
@@ -843,14 +843,14 @@ function stkFx(f){
   });
   return s;
 }
-function charSvg(t,k,c1,c2){
+function charSvg(t,k,c1,c2,stat){
   const s=STK_SPEC[k]||STK_SPEC.crown,dk=shadeHex(c2,-.35),hold=STK_HOLD[s.acc],esc=String(t).replace(/[&<>"]/g,'');
   const fs=Math.max(15,Math.min(30,Math.floor(186/(esc.length*.64))));
   const armL='<g class="aL"><path d="M68 152Q34 156 28 128" fill="none" stroke="'+dk+'" stroke-width="22" stroke-linecap="round"/><path d="M68 152Q34 156 28 128" fill="none" stroke="'+c1+'" stroke-width="16" stroke-linecap="round"/></g>';
   const armR=hold
     ?'<path d="M172 152Q206 152 210 120" fill="none" stroke="'+dk+'" stroke-width="22" stroke-linecap="round"/><path d="M172 152Q206 152 210 120" fill="none" stroke="'+c1+'" stroke-width="16" stroke-linecap="round"/><g class="fl"><g transform="translate(210 92)">'+hold+'</g></g><circle cx="210" cy="120" r="10" fill="'+c1+'" stroke="'+dk+'" stroke-width="3"/>'
     :'<g class="aR"><path d="M172 152Q206 156 212 128" fill="none" stroke="'+dk+'" stroke-width="22" stroke-linecap="round"/><path d="M172 152Q206 156 212 128" fill="none" stroke="'+c1+'" stroke-width="16" stroke-linecap="round"/></g>';
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><style>'+STK_CSS+'</style>'+
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs><style>'+(stat?'.fx{opacity:.9}.sm{opacity:.8}':STK_CSS)+'</style>'+
     stkFx(s.fx)+
     '<g class="pop"><g class="bob">'+
     '<ellipse cx="120" cy="214" rx="70" ry="9" fill="#000" fill-opacity=".18"/>'+
@@ -863,6 +863,7 @@ function charSvg(t,k,c1,c2){
     '<text x="120" y="'+(215+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs+'" font-weight="900" fill="#fff" stroke="#000" stroke-opacity=".4" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-family="system-ui,-apple-system,\'Segoe UI\',Roboto,Arial,sans-serif">'+esc+'</text>'+
     '</g></g></svg>';
 }
+function premStkS(pid,i){const k='s'+pid+i;if(!stkCache[k]){const it=STK_PACKS[pid]&&STK_PACKS[pid].items[i];if(!it)return '';stkCache[k]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(charSvg(it[0],it[1],it[2],it[3],true))}return stkCache[k]}
 function premStk(pid,i){const k=pid+i;if(!stkCache[k]){const it=STK_PACKS[pid]&&STK_PACKS[pid].items[i];if(!it)return '';stkCache[k]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(charSvg.apply(null,it))}return stkCache[k]}
 function premMark(pid,i){return 'prem:'+pid+':'+i}
 function premParse(u){const m=typeof u==='string'&&/^prem:(sp\d):(\d)$/.exec(u);return m&&STK_PACKS[m[1]]&&STK_PACKS[m[1]].items[+m[2]]?[m[1],+m[2]]:null}
@@ -942,7 +943,7 @@ function perkCard(id,d,kind){
   if(kind==='frame')pv.append(avatar(Object.assign({},me,{frame:id,own:[id]})));
   else if(kind==='fx'){const s=h('b',null,'Aa');applyFx(s,{nameFx:id,own:[id]});pv.append(s)}
   else if(kind==='title'){const ic=h('span');ic.style.lineHeight='0';ic.innerHTML='<svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true"><defs><linearGradient id="tgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset="1" stop-color="#ff8a00"/></linearGradient></defs><path d="M8 8h18l16 16a3 3 0 0 1 0 4L28 42a3 3 0 0 1-4 0L8 26z" fill="url(#tgl)"/><circle cx="17" cy="17" r="3.5" fill="#fff"/><path d="M21 31l9-9" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/></svg>';pv.append(ic)}
-  else{const im=h('img');im.src=premStk(id,0);im.alt=d.n;pv.append(im)}
+  else{const im=h('img');im.src=premStkS(id,0);im.alt=d.n;pv.append(im)}
   t.append(h('b',null,d.n),h('span',null,d.desc));
   if(!owned){b.textContent='Beli · '+rcf(d.price)+' RC';b.onclick=()=>buyConfirm({id,title:d.n,price:d.price})}
   else if(field){const on=me[field]===id;b.textContent=on?'Lepas':'Pakai';if(on)b.classList.add('ghost');b.onclick=()=>equip(field,on?'':id)}
