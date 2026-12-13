@@ -350,7 +350,6 @@ function stickerPane(box){
   const sub=h('div','ssub'),tE=h('button',null,'Jelajahi'),tF=h('button',null,'Favorit'),tP=h('button',null,'Premium'),grid=h('div','ssg');
   tE.type=tF.type=tP.type='button';sub.append(tE,tF,tP);box.append(sub,grid);
   const fitTs=()=>{const w=grid.clientWidth;if(w>0)grid.style.setProperty('--ts',Math.floor((w-48)/4)+'px')};try{new ResizeObserver(fitTs).observe(grid)}catch(e){}fitTs();requestAnimationFrame(fitTs);
-  const bgFix=()=>{grid.querySelectorAll('.sst>img').forEach(im=>{if(im.dataset.bg)return;im.dataset.bg='1';const u=im.getAttribute('src');if(u)im.parentNode.style.backgroundImage='url("'+u+'")'})};try{new MutationObserver(bgFix).observe(grid,{childList:true,subtree:true})}catch(e){}
   const send=async u=>{try{await db.collection('msgs').add(withReply({chat,from:uid,type:'sticker',text:'',url:u,ts:Date.now()}));sendSnd()}catch(e){toast('Gagal mengirim stiker: '+(e.code||'error'))}};
   const addTile=(label,fn)=>{const n=h('button','sst sstn');n.type='button';n.append(h('b',null,'+'),h('span',null,label));n.onclick=fn;grid.append(n)};
   const hint=t=>grid.append(h('div','ssh',t));
