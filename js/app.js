@@ -30,6 +30,8 @@ function say(t){app.textContent='';app.append(h('div','empty',t))}
 function tf(ts){const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace(':','.'):d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})}
 function safePhoto(p){return typeof p==='string'&&p.length<80000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)}
 function avatar(u){const a=h('div','av');{const fr=u&&FRAMES[u.frame];if(fr&&hasOwn(u,u.frame))a.classList.add(fr.cls)}a.style.background=u.color||COLORS[0];if(safePhoto(u.photo)){a.classList.add('ph');const i=h('img');i.src=u.photo;i.alt='';a.append(i)}else a.textContent=(u.name||'?')[0].toUpperCase();return a}
+function safeCover(p){return typeof p==='string'&&p.length<110000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)}
+function coverPhoto(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const W=720,H=640,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),k=Math.max(W/im.width,H/im.height),w=im.width*k,hh=im.height*k;x.drawImage(im,(W-w)/2,(H-hh)/2,w,hh);URL.revokeObjectURL(u);let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>100000&&q>.3){q-=.08;d=c.toDataURL('image/jpeg',q)}d.length>100000?no(new Error('Foto terlalu rumit, pilih foto lain')):ok(d)};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 function squarePhoto(file,size,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 let genCfg={};
 function chatInfo(id){if(id==='general')return{id,name:genCfg.name||'Grup Umum',color:'#128c7e',group:true,photo:genCfg.photo,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
@@ -1168,6 +1170,42 @@ async function googleConnect(askSwitch){
     throw e;
   }
 }
+function acctList(){try{const a=JSON.parse(localStorage.getItem('rc_accts')||'[]');return Array.isArray(a)?a.filter(x=>x&&x.uid&&x.email):[]}catch(e){return[]}}
+function acctRemember(){
+  const g=gUser();if(!g||!uid)return;
+  const a=acctList().filter(x=>x.uid!==uid);
+  a.unshift({uid,email:g.email||'',name:(me&&me.name)||g.displayName||'Akun',color:(me&&me.color)||COLORS[0]});
+  try{localStorage.setItem('rc_accts',JSON.stringify(a.slice(0,6)))}catch(e){}
+}
+async function googleSwitch(email){
+  const A=firebase.auth(),prov=new firebase.auth.GoogleAuthProvider();
+  prov.setCustomParameters(email?{prompt:'select_account',login_hint:email}:{prompt:'select_account'});
+  await A.signInWithPopup(prov);toast('Berpindah akun…');setTimeout(()=>location.reload(),500);
+}
+function needGoogleWarn(){return gUser()?false:!confirm('Akun ini belum terhubung Google. Kalau kamu pindah atau keluar, akun ini tidak bisa dibuka lagi. Lanjutkan?')}
+async function doLogout(){
+  if(needGoogleWarn())return;
+  if(!confirm('Keluar dari akun ini?'))return;
+  try{if(db&&uid&&me&&!me.hideSeen)await db.doc('users/'+uid).update({on:false,seen:Date.now()})}catch(e){}
+  try{await firebase.auth().signOut()}catch(e){toast('Gagal keluar');return}
+  location.reload();
+}
+function acctSec(){
+  const w=h('div','gsec');
+  w.append(h('div','tm','Akun'));
+  const g=gUser();if(g)acctRemember();
+  acctList().filter(x=>x.uid!==uid).forEach(a=>{
+    const r=h('button','acr'),av=h('div','av'),t=h('div','act');
+    av.style.background=a.color;av.textContent=(a.name||'?')[0].toUpperCase();
+    t.append(h('div','acn',a.name),h('div','tm',a.email));r.append(av,t,h('span','adm','Pindah'));
+    r.onclick=async()=>{if(needGoogleWarn())return;if(!confirm('Pindah ke akun '+a.email+'?'))return;try{await googleSwitch(a.email)}catch(e){const m=gErrMsg(e);if(m)toast(m)}};
+    w.append(r);
+  });
+  const row=h('div','acts');
+  row.append(gBtn('Tambah akun',async()=>{if(needGoogleWarn())return;await googleSwitch('')}));
+  const lo=h('button','mini out','Keluar');lo.onclick=doLogout;
+  w.append(row,lo);return w;
+}
 function googleSec(){
   const w=h('div','gsec');
   const draw=()=>{
@@ -1291,7 +1329,7 @@ function buildProfile(){
   lc.onchange=()=>{lite=lc.checked;try{localStorage.setItem('rc_lite',lite?'1':'0')}catch(e){}if(lite){typStop();if(db&&uid&&me&&!me.hideSeen)db.doc('users/'+uid).update({on:false,seen:Date.now()}).catch(()=>{})}else{pingSeen(true);if(openChat)typListen()}};
   const pk=h('button','mini ghost',pinOn()?'Kunci aplikasi: aktif':'Kunci aplikasi (PIN)');pk.style.alignSelf='center';pk.onclick=()=>pinMenu(pk);
   const iv=h('button','mini ghost','Undang teman');iv.style.alignSelf='center';iv.onclick=inviteApp;
-  f.append(googleSec(),pr,lt,pk,iv,tb,rd);const hero=profHero(me,true);hero.id='pfhero';p.append(hero,f);
+  f.append(googleSec(),acctSec(),pr,lt,pk,iv,tb,rd);const hero=profHero(me,true);hero.id='pfhero';p.append(hero,f);
 }
 function rowEl(info,line,time,un,go,hold){
   const r=h('div','row'),mid=h('div','mid'),l1=h('div','l1'),l2=h('div','l2');
@@ -2315,25 +2353,38 @@ function openInfo(id){
 function profHero(u,isMe){
   const w=h('div','pfh'+(isMe?' me':'')),cv=h('div','pfc'),rg=h('div','pfr'),av=avatar(u),nm=h('div','pfn'),n1=h('span',null,u.name||'Pengguna'),ph=safePhoto(u.photo);
   cv.style.background='linear-gradient(135deg,'+(u.color||COLORS[0])+',#0b1d17)';
-  if(ph){const im=h('div','pfi');im.style.backgroundImage='url("'+u.photo+'")';cv.append(im)}
+  if(safeCover(u.cover)){const im=h('div','pfi cov');im.style.backgroundImage='url("'+u.cover+'")';cv.append(im)}
+  else if(ph){const im=h('div','pfi');im.style.backgroundImage='url("'+u.photo+'")';cv.append(im)}
   av.classList.add('big');if(ph){av.style.cursor='zoom-in';av.onclick=()=>zoom(u.photo)}
   rg.append(av);applyFx(n1,u);nm.append(n1);
   if(badgeOf(u))nm.append(vipTag(u));
   {const tt=titleTag(u);if(tt)nm.append(tt)}
   w.append(cv,rg,nm);
+  if(isMe){const eb=h('button','pfe');eb.append(ico('camera'),h('span',null,'Ganti sampul'));eb.onclick=coverMenu;w.append(eb)}
   if(u.rid)w.append(h('div','pfs','ID '+u.rid));
   if(!isMe){const pt=presence(u);if(pt)w.append(h('div','pfq'+(pt==='online'?' onl':''),pt))}
   if(u.about)w.append(h('div','pfa',u.about));
   return w;
 }
+async function setCover(val){
+  try{
+    await db.doc('users/'+uid).set({cover:val},{merge:true});
+    toast(val&&val.constructor===String?'Sampul diperbarui':'Sampul dihapus');
+  }catch(e){toast('Gagal menyimpan sampul: '+(e.code||e.message))}
+}
+function coverMenu(){
+  const it=[['image','Pilih foto sampul',()=>pickFile('image/*',async f=>{busy('Memproses foto…');try{const d=await coverPhoto(f);await setCover(d)}catch(e){toast(e.message||'Gagal memproses foto')}finally{busy('')}})]];
+  if(me&&me.cover)it.push(['trash','Hapus sampul',()=>setCover(firebase.firestore.FieldValue.delete()),true]);
+  actionSheet(it,h('h2',null,'Foto sampul'));
+}
 function updHero(){
   const w=$('#pfhero');if(!w||!me)return;
-  const sig=JSON.stringify([me.name,me.about,(me.photo||'').length,me.color,me.rid,badgeOf(me),me.frame,me.nameFx,me.title]);
+  const sig=JSON.stringify([me.name,me.about,(me.photo||'').length,(me.cover||'').length,me.color,me.rid,badgeOf(me),me.frame,me.nameFx,me.title]);
   if(w._sig===sig)return;
-  const n=profHero(me,true);n.id='pfhero';n._sig=sig;w.replaceWith(n);
+  const n=profHero(me,true);n.id='pfhero';n._sig=sig;w.replaceWith(n);const pg=document.querySelector('.pfp[data-me]');if(pg){const old=pg.querySelector('.pfh');if(old)old.replaceWith(profHero(me,true))}
 }
 function showProfile(id){
-  const isMe=id===uid,u=users[id]||(isMe?me:null)||{name:'Pengguna'},o=h('div','pfp'),close=()=>o.remove();
+  const isMe=id===uid,u=users[id]||(isMe?me:null)||{name:'Pengguna'},o=h('div','pfp'),close=()=>o.remove();if(isMe)o.dataset.me='1';
   const bk=h('button','pfb');bk.append(ico('back'));bk.onclick=close;
   o.append(profHero(u,isMe),bk);
   const tile=(i,t,fn)=>{const b=h('button','pft');b.append(ico(i),h('span',null,t));b.onclick=fn;return b};
