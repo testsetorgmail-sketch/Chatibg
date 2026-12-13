@@ -2193,7 +2193,7 @@ function createGroup(){
 }
 /* ===== Pengaturan: font emoji, font huruf, ukuran, tema, bunyi ===== */
 let WALL='';
-let S={emoji:'ios',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:true,fs:false,fsAuto:true,lockBack:true,lang:'id',autoClean:false,autoMs:604800000,v:2};
+let S={emoji:'ios',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:true,appMode:false,fs:false,fsAuto:true,lockBack:true,lang:'id',autoClean:false,autoMs:604800000,v:2};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rc_set')||'{}'))}catch(e){}
 if(!S.v||S.v<2){if(S.emoji==='system')S.emoji='ios';S.glass=true;S.v=2;try{localStorage.setItem('rc_set',JSON.stringify(S))}catch(e){}}
 const TEXTF={inter:['Inter','Inter:wght@400;600;700'],poppins:['Poppins','Poppins:wght@400;600;700'],nunito:['Nunito','Nunito:wght@400;600;800'],jakarta:['Plus Jakarta Sans','Plus+Jakarta+Sans:wght@400;600;700'],lora:['Lora','Lora:wght@400;600;700']};
@@ -2216,7 +2216,11 @@ function applySettings(){
   root.style.setProperty('--ov',dark?'rgba(0,0,0,.55)':'rgba(255,255,255,.55)');
   const photo=S.wall==='photo'&&!!WALL;
   root.setAttribute('data-wall',S.wall==='abstract'?'abstract':photo?'photo':'solid');
-  if(S.glass)root.removeAttribute('data-lite');else root.setAttribute('data-lite','');
+  /* Mode Aplikasi: UI mengecil (~400 dpi), liquid glass & animasi mati */
+  if(S.appMode)root.setAttribute('data-app','');else root.removeAttribute('data-app');
+  if(S.glass&&!S.appMode)root.removeAttribute('data-lite');else root.setAttribute('data-lite','');
+  const vp=document.querySelector('meta[name=viewport]'),vz=S.appMode?'0.85':'1';
+  if(vp&&window._vz!==vz){window._vz=vz;vp.setAttribute('content','width=device-width, initial-scale='+vz+(S.appMode?', minimum-scale='+vz:'')+', maximum-scale='+vz+', user-scalable=no, viewport-fit=cover')}
   const bg=document.getElementById('bgx');
   if(bg){if(photo){bg.style.backgroundImage='url("'+WALL+'")';bg.classList.add('ph')}else{bg.style.backgroundImage='';bg.classList.remove('ph')}}
 }
@@ -2296,6 +2300,8 @@ function settings(){
     }
     mark();
   };
+  const am=section('Mode Aplikasi');
+  toggle(am,'Mode Aplikasi','Tampilan mengecil (±400 dpi), efek kaca (liquid glass) dan animasi dimatikan agar lebih ringan',()=>!!S.appMode,v=>{S.appMode=v;toast(v?'Mode Aplikasi aktif':'Mode Aplikasi dimatikan')});
   const pv0=section('Pratinjau');
   const pr=h('div','sl pvc','Halo, apa kabar? 😀❤️👍🔥');pv0.append(pr);
   const look=section('Tampilan');
