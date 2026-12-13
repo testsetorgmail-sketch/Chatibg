@@ -675,3 +675,15 @@ body.booted #app{animation:appBoot .75s cubic-bezier(.34,1.3,.5,1) both}
 .gor{text-align:center;color:var(--tx2);font-size:13px;margin:2px 0 8px}
 .gsec{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin:12px 0;padding:14px;border-radius:24px;background:var(--lg-tint);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);box-shadow:inset 0 0 0 1px var(--lg-rim2)}
 .gok{display:inline-block;align-self:center;padding:8px 14px;border-radius:20px;background:rgba(33,192,99,.18);color:var(--tx);font-size:14px;font-weight:600;margin:4px 0}
+
+/* ===== Pratinjau lokasi Google Maps ===== */
+.loc{min-width:0;width:min(250px,64vw);padding:3px;text-align:left}
+.loc .lpv{position:relative;width:100%;height:150px;border-radius:16px;overflow:hidden;background:rgba(127,127,127,.2);box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}
+.loc iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+.loc .lpt{position:absolute;inset:0;border:0;background:transparent;cursor:pointer;padding:0;transition:background .2s}
+.loc .lpt:active{background:rgba(0,0,0,.12)}
+.loc .lt{margin:8px 4px 0;font-weight:600}
+.loc .tm{margin:0 4px}
+.loc .lbr{display:flex;gap:8px;margin:8px 2px 2px}
+.loc .lbr .mini{flex:1;margin:0;padding:9px 6px;border-radius:18px;font-size:13px;transition:transform .2s cubic-bezier(.3,1.7,.5,1)}
+.loc .lbr .mini:active{transform:scale(.92)}
