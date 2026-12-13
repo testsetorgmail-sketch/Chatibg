@@ -8,18 +8,42 @@ service cloud.firestore {
     function planDur() { return request.resource.data.get('vipPlan', '') == 'w' ? 604800000 : 2592000000; }
     function oldUntil() { return resource.data.get('vipUntil', 0); }
     function nowMs() { return request.time.toMillis(); }
+    function prices() {
+      return {'fr1': 15000, 'fr2': 20000, 'fr3': 30000,
+              'nx1': 10000, 'nx2': 15000, 'nx3': 25000,
+              'ttl': 25000, 'sp1': 12000, 'sp2': 12000};
+    }
+    function oldOwn() { return resource.data.get('own', []); }
+    function newOwn() { return request.resource.data.get('own', []); }
     function coinsOk() {
       return (request.resource.data.get('rc', -1) == resource.data.get('rc', -1)
-              && request.resource.data.get('vipUntil', 0) == oldUntil())
+              && request.resource.data.get('vipUntil', 0) == oldUntil()
+              && newOwn() == oldOwn())
           || (!('rc' in resource.data)
               && request.resource.data.get('rc', -1) == 5000
-              && request.resource.data.get('vipUntil', 0) == oldUntil())
+              && request.resource.data.get('vipUntil', 0) == oldUntil()
+              && newOwn() == oldOwn())
           || ('rc' in resource.data
+              && newOwn() == oldOwn()
               && request.resource.data.get('vipPlan', '') in ['w', 'm']
               && request.resource.data.rc >= 0
               && request.resource.data.rc == resource.data.rc - planPrice()
               && request.resource.data.vipUntil >= (oldUntil() > nowMs() - 300000 ? oldUntil() : nowMs() - 300000) + planDur()
-              && request.resource.data.vipUntil <= (oldUntil() > nowMs() + 300000 ? oldUntil() : nowMs() + 300000) + planDur());
+              && request.resource.data.vipUntil <= (oldUntil() > nowMs() + 300000 ? oldUntil() : nowMs() + 300000) + planDur())
+          || ('rc' in resource.data
+              && request.resource.data.get('vipUntil', 0) == oldUntil()
+              && request.resource.data.get('lastBuy', '') in prices()
+              && !(request.resource.data.lastBuy in oldOwn())
+              && newOwn() == oldOwn().concat([request.resource.data.lastBuy])
+              && request.resource.data.rc >= 0
+              && request.resource.data.rc == resource.data.rc - prices()[request.resource.data.lastBuy]);
+    }
+    // Item yang dipakai harus sudah dimiliki; gelar butuh item 'ttl' dan maksimal 20 huruf.
+    function equipOk() {
+      return (request.resource.data.get('frame', '') == '' || request.resource.data.frame in newOwn())
+          && (request.resource.data.get('nameFx', '') == '' || request.resource.data.nameFx in newOwn())
+          && (request.resource.data.get('title', '') == ''
+              || ('ttl' in newOwn() && request.resource.data.title is string && request.resource.data.title.size() <= 20));
     }
     function ridOk() {
       return request.resource.data.get('rid', '') == resource.data.get('rid', '')
@@ -46,13 +70,18 @@ service cloud.firestore {
         && !('role' in request.resource.data)
         && !('rc' in request.resource.data)
         && !('rid' in request.resource.data)
-        && !('vipUntil' in request.resource.data);
+        && !('vipUntil' in request.resource.data)
+        && !('own' in request.resource.data)
+        && !('frame' in request.resource.data)
+        && !('nameFx' in request.resource.data)
+        && !('title' in request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 25
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
         && coinsOk()
+        && equipOk()
         && ridOk()
         && (request.resource.data.get('vip', false) == resource.data.get('vip', false)
             || (request.resource.data.vip == true
