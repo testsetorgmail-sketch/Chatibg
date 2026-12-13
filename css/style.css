@@ -754,7 +754,7 @@ body.booted #app{animation:appBoot .75s cubic-bezier(.34,1.3,.5,1) both}
 .ssg{grid-auto-rows:auto;align-items:start}
 .sst{aspect-ratio:auto;display:block;height:var(--ts,72px);padding:0;min-width:0;min-height:0;position:relative;overflow:hidden}
 .sst::before{display:none}
-.sst img{position:absolute;left:calc(var(--ts,72px)*.09);top:calc(var(--ts,72px)*.09);width:calc(var(--ts,72px)*.82);height:calc(var(--ts,72px)*.82);max-width:none;max-height:none;object-fit:contain;pointer-events:none}
+.sst img{position:absolute;left:calc(var(--ts,72px)*.15);top:calc(var(--ts,72px)*.15);width:calc(var(--ts,72px)*.7);height:calc(var(--ts,72px)*.7);max-width:none;max-height:none;object-fit:contain;pointer-events:none}
 .sst.sstn{display:flex;padding:4px;box-sizing:border-box}
 /* Stiker di chat: semua stiker (biasa & premium) ukuran besar */
 .stk img{width:min(250px,68vw);height:min(250px,68vw);object-fit:contain;display:block}
