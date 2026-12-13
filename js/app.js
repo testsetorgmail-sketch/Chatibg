@@ -19,6 +19,7 @@ timer:'<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 3h5"/>',
 contact:'<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="10" cy="11" r="2"/><path d="M6.8 16c.5-1.6 1.7-2.4 3.2-2.4s2.7.8 3.2 2.4M15 10h3M15 13h2"/>'
 });
 Object.assign(P,{
+shop:'<path d="M4 9.5 5.6 4.5h12.8L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M10 20v-4.5h4V20"/>',
 sticker:'<path d="M5 4h10l4 4v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M15 4v4h4"/><circle cx="9" cy="12" r="1"/><circle cx="14" cy="12" r="1"/><path d="M8.5 16c1.8 1.4 4.2 1.4 6 0"/>'
 });
 function ico(k){const s=h('span','i');s.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P[k]+'</svg>';return s}
@@ -31,7 +32,8 @@ function safePhoto(p){return typeof p==='string'&&p.length<80000&&/^data:image\/
 function avatar(u){const a=h('div','av');a.style.background=u.color||COLORS[0];if(safePhoto(u.photo)){a.classList.add('ph');const i=h('img');i.src=u.photo;i.alt='';a.append(i)}else a.textContent=(u.name||'?')[0].toUpperCase();return a}
 function squarePhoto(file,size,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 function chatInfo(id){if(id==='general')return{id,name:'Grup Umum',color:'#128c7e',group:true,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
-function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&u.vip?'vip':'')}
+function vipOn(u){return !!(u&&u.vipUntil>Date.now())}
+function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&(u.vip||vipOn(u))?'vip':'')}
 const SEALP="M12.0 0.6L12.4 0.7L12.7 0.9L13.1 1.3L13.3 1.8L13.6 2.0L14.0 2.2L14.3 2.2L14.7 2.0L15.1 1.7L15.6 1.5L16.0 1.4L16.4 1.5L16.7 1.7L16.9 2.0L17.1 2.5L17.2 3.1L17.3 3.4L17.6 3.7L17.9 3.8L18.3 3.8L18.8 3.7L19.3 3.6L19.7 3.7L20.1 3.9L20.3 4.3L20.4 4.7L20.3 5.2L20.2 5.7L20.2 6.1L20.3 6.4L20.6 6.7L20.9 6.8L21.5 6.9L22.0 7.1L22.3 7.3L22.5 7.6L22.6 8.0L22.5 8.4L22.3 8.9L22.0 9.3L21.8 9.7L21.8 10.0L22.0 10.4L22.2 10.7L22.7 10.9L23.1 11.3L23.3 11.6L23.4 12.0L23.3 12.4L23.1 12.7L22.7 13.1L22.2 13.3L22.0 13.6L21.8 14.0L21.8 14.3L22.0 14.7L22.3 15.1L22.5 15.6L22.6 16.0L22.5 16.4L22.3 16.7L22.0 16.9L21.5 17.1L20.9 17.2L20.6 17.3L20.3 17.6L20.2 17.9L20.2 18.3L20.3 18.8L20.4 19.3L20.3 19.7L20.1 20.1L19.7 20.3L19.3 20.4L18.8 20.3L18.3 20.2L17.9 20.2L17.6 20.3L17.3 20.6L17.2 20.9L17.1 21.5L16.9 22.0L16.7 22.3L16.4 22.5L16.0 22.6L15.6 22.5L15.1 22.3L14.7 22.0L14.3 21.8L14.0 21.8L13.6 22.0L13.3 22.2L13.1 22.7L12.7 23.1L12.4 23.3L12.0 23.4L11.6 23.3L11.3 23.1L10.9 22.7L10.7 22.2L10.4 22.0L10.0 21.8L9.7 21.8L9.3 22.0L8.9 22.3L8.4 22.5L8.0 22.6L7.6 22.5L7.3 22.3L7.1 22.0L6.9 21.5L6.8 20.9L6.7 20.6L6.4 20.3L6.1 20.2L5.7 20.2L5.2 20.3L4.7 20.4L4.3 20.3L3.9 20.1L3.7 19.7L3.6 19.3L3.7 18.8L3.8 18.3L3.8 17.9L3.7 17.6L3.4 17.3L3.1 17.2L2.5 17.1L2.0 16.9L1.7 16.7L1.5 16.4L1.4 16.0L1.5 15.6L1.7 15.1L2.0 14.7L2.2 14.3L2.2 14.0L2.0 13.6L1.8 13.3L1.3 13.1L0.9 12.7L0.7 12.4L0.6 12.0L0.7 11.6L0.9 11.3L1.3 10.9L1.8 10.7L2.0 10.4L2.2 10.0L2.2 9.7L2.0 9.3L1.7 8.9L1.5 8.4L1.4 8.0L1.5 7.6L1.7 7.3L2.0 7.1L2.5 6.9L3.1 6.8L3.4 6.7L3.7 6.4L3.8 6.1L3.8 5.7L3.7 5.2L3.6 4.7L3.7 4.3L3.9 3.9L4.3 3.7L4.7 3.6L5.2 3.7L5.7 3.8L6.1 3.8L6.4 3.7L6.7 3.4L6.8 3.1L6.9 2.5L7.1 2.0L7.3 1.7L7.6 1.5L8.0 1.4L8.4 1.5L8.9 1.7L9.3 2.0L9.7 2.2L10.0 2.2L10.4 2.0L10.7 1.8L10.9 1.3L11.3 0.9L11.6 0.7Z";let SG=0;
 function sealSvg(k,sz){
   const id='sg'+(++SG),c=k==='owner'?['#c58bff','#7a2cf0']:['#3aa7ff','#0a62ff'];
@@ -712,6 +714,92 @@ function starList(){
   });
   box.append(h('h2',null,'Pesan berbintang'),list);o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
+/* ===== Akun: ID acak + saldo RC ===== */
+const RC_START=5000,WA_BUY='https://wa.me/6283891486330';
+const SHOP_ITEMS=[
+  {id:'vip-w',plan:'w',title:'VIP Member Mingguan',desc:'Badge VIP selama 7 hari',price:10000,days:7,img:'img/vip-weekly.jpg'},
+  {id:'vip-m',plan:'m',title:'VIP Member Bulanan',desc:'Badge VIP selama 30 hari',price:50000,days:30,img:'img/vip-monthly.jpg'}
+];
+function rcf(n){return Number(n||0).toLocaleString('id-ID')}
+function newRid(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(10000000+a[0]%90000000)}
+let acctBusy=false,acctDone=false,acctWarn=false;
+/* Pengguna baru (dan lama yang belum punya) otomatis dapat ID 8 digit unik + 5.000 RC.
+   ID diklaim lewat dokumen rids/{id}; kalau bentrok, dicoba lagi dengan ID lain. */
+async function ensureAcct(){
+  if(!me||!db||acctBusy||acctDone||(me.rid&&me.rc!=null))return;
+  acctBusy=true;let last=null;
+  for(let i=0;i<6;i++){
+    try{
+      const b=db.batch(),d={};
+      if(!me.rid){const rid=newRid();b.set(db.doc('rids/'+rid),{uid,at:Date.now()});d.rid=rid}
+      if(me.rc==null)d.rc=RC_START;
+      b.set(db.doc('users/'+uid),d,{merge:true});
+      await b.commit();acctDone=true;last=null;break;
+    }catch(e){last=e;if(e&&e.code&&e.code!=='permission-denied'&&e.code!=='already-exists')break}
+  }
+  acctBusy=false;
+  if(last){acctDone=true;console.error('ensureAcct',last);if(!acctWarn){acctWarn=true;toast(last.code==='permission-denied'?'Shop belum aktif: publish firestore.rules terbaru dulu':'Gagal menyiapkan akun Shop')}}
+}
+function shopLogo(sz){
+  const d=h('span','shlogo');
+  d.innerHTML='<svg viewBox="0 0 64 64" width="'+sz+'" height="'+sz+'" aria-hidden="true"><defs><linearGradient id="shg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cf2a0"/><stop offset="1" stop-color="#0ea5a0"/></linearGradient><linearGradient id="shc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe36e"/><stop offset="1" stop-color="#ff9a00"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#shg)"/><path d="M13 26 16.5 16h31L51 26Z" fill="#fff"/><path d="M13 26a6.33 6.33 0 0 0 12.67 0 6.33 6.33 0 0 0 12.66 0 6.33 6.33 0 0 0 12.67 0Z" fill="#fff" fill-opacity=".82"/><rect x="17" y="31" width="30" height="17" rx="2.5" fill="#fff" fill-opacity=".95"/><rect x="27.5" y="36" width="9" height="12" rx="1.5" fill="#12b886"/><circle cx="50" cy="48" r="9" fill="url(#shc)" stroke="#fff" stroke-width="2"/><circle cx="50" cy="48" r="4.6" fill="none" stroke="#a45f00" stroke-opacity=".55" stroke-width="1.4"/></svg>';
+  return d;
+}
+function vipLine(){
+  if(!me)return '';
+  if(me.role==='owner')return 'Akun Verified · semua badge aktif';
+  if(me.vip)return 'Kamu member VIP permanen 👑';
+  if(vipOn(me)){const left=Math.max(1,Math.ceil((me.vipUntil-Date.now())/864e5));return 'VIP aktif sampai '+new Date(me.vipUntil).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+' · sisa '+left+' hari'}
+  return 'Kamu belum jadi member VIP';
+}
+function buildShop(p){
+  const w=h('div','shop');
+  const hd=h('div','shh'),ht=h('div');ht.append(h('b',null,'RafChat Shop'),h('span',null,'Tukar coin dengan item spesial'));hd.append(shopLogo(54),ht);
+  const wl=h('div','wal');
+  const a=h('div','wa'),c=h('span','coin','RC');a.append(c,h('span',null,me&&me.rc!=null?rcf(me.rc):'…'),h('span','wu','RC'));
+  const idb=h('button','wid',me&&me.rid?'ID: '+me.rid+' · salin':'Menyiapkan ID…');idb.disabled=!(me&&me.rid);
+  idb.onclick=()=>{if(me&&me.rid)copyText(me.rid,'ID disalin')};
+  const buy=h('a','btn wbuy','Beli coin');
+  buy.href=WA_BUY+(me&&me.rid?'?text='+encodeURIComponent('Halo, saya mau beli coin RafChat.\nID akun: '+me.rid):'');
+  buy.target='_blank';buy.rel='noopener noreferrer';
+  wl.append(h('div','wl','Saldo coin'),a,idb,buy);
+  const st=h('div','shst'+(badgeOf(me)?' on':''),vipLine());
+  w.append(hd,wl,h('div','shs','Item'),st);
+  SHOP_ITEMS.forEach(it=>{
+    const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';
+    const row=h('div','shb'),t=h('div','sht'),b=h('button','mini go','Beli · '+rcf(it.price)+' RC');
+    t.append(h('b',null,it.title),h('span',null,it.desc));
+    b.onclick=()=>buyConfirm(it);
+    row.append(t,b);card.append(im,row);w.append(card);
+  });
+  p.append(w);
+}
+function buyConfirm(it){
+  if(document.querySelector('.sheet'))return;
+  const bal=me&&me.rc!=null?me.rc:0,enough=bal>=it.price;
+  const o=h('div','sheet'),box=h('div','sc'),err=h('div','err');
+  const ok=h('button','btn',enough?'Beli sekarang':'Saldo tidak cukup'),no=h('button','mini ghost','Batal');
+  ok.disabled=!enough;no.style.alignSelf='center';
+  box.append(h('h2',null,it.title),h('div','tm shc','Harga '+rcf(it.price)+' RC · Saldo kamu '+rcf(bal)+' RC'));
+  if(enough)box.append(h('div','tm shc','Sisa saldo setelah beli: '+rcf(bal-it.price)+' RC'));
+  else box.append(h('div','tm shc','Tutup ini lalu tap “Beli coin” untuk isi saldo.'));
+  if(vipOn(me))box.append(h('div','tm shc','Masa aktif VIP kamu akan diperpanjang '+it.days+' hari.'));
+  box.append(ok,no,err);
+  no.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+  ok.onclick=async()=>{ok.disabled=true;no.disabled=true;err.textContent='';
+    try{await buyVip(it);o.remove();toast('Berhasil! '+it.title+' aktif 👑')}
+    catch(e){err.textContent=e.code==='permission-denied'?'Pembelian ditolak. Cek jam perangkat dan pastikan firestore.rules terbaru sudah dipublish':(e.message||'Gagal membeli');ok.disabled=false;no.disabled=false}};
+  o.append(box);document.body.append(o);
+}
+async function buyVip(it){
+  const ref=db.doc('users/'+uid);
+  await db.runTransaction(async t=>{
+    const s=await t.get(ref),d=s.data()||{};
+    if(typeof d.rc!=='number'||d.rc<it.price)throw new Error('Saldo RC tidak cukup');
+    const now=Date.now(),base=Math.max(now,d.vipUntil||0);
+    t.update(ref,{rc:d.rc-it.price,vipUntil:base+it.days*864e5,vipPlan:it.plan,vipAt:now});
+  });
+}
 function inviteApp(){const u=location.origin+location.pathname,t='Chat bareng aku di RafChat';if(navigator.share)navigator.share({title:'RafChat',text:t,url:u}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(()=>toast('Tautan disalin')).catch(()=>toast(u));else toast(u)}
 function dmId(o){return [uid,o].sort().join('|')}
 function unreadOf(list,id){return list.filter(m=>m.from!==uid&&m.ts>(reads[id]||0)).length}
@@ -741,6 +829,7 @@ function render(){
   if(!ready)return;
   if(openChat){typListen();cxListen()}else{if(typUnsub||lastTypW)typStop();if(cxUn)cxStop()}
   if(!me){if(screen!=='onboard')onboard();return}
+  ensureAcct();
   if(screen==='settings')return;
   if(openChat){if(screen!=='chat:'+openChat)buildChat();else fillMsgs();return}
   if(screen!=='main')buildMain();
@@ -820,7 +909,7 @@ function onboard(init){
   form(f,init,'Mulai',d=>db.doc('users/'+uid).set(d));
   const w=h('div');w.style.overflow='auto';w.append(f);app.append(w);
 }
-const TABS=['chats','status','contacts','profile'];
+const TABS=['chats','status','contacts','shop','profile'];
 function ensureCss(){if(document.getElementById('swcss'))return;const st=document.createElement('style');st.id='swcss';st.textContent="/* Geser antar tab */\n#body{overflow:hidden;position:relative}\n#pager{display:flex;height:100%;width:100%;transition:transform .38s cubic-bezier(.22,.8,.3,1);will-change:transform;touch-action:pan-y}\n#pager.drag{transition:none}\n.pane{flex:0 0 100%;min-width:0;height:100%;overflow-y:auto;overscroll-behavior:contain}\n.sb,.chips{max-height:80px;transition:max-height .3s ease,opacity .25s ease,margin .3s ease,padding .3s ease}\n.sb.cl,.chips.cl{max-height:0;opacity:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0;overflow:hidden;pointer-events:none}\n/* VIP */\n.vipb{align-self:center;background:linear-gradient(135deg,#f9d423,#ff9a00);color:#3a2500;font-weight:700;font-size:13px;padding:5px 14px;border-radius:999px;box-shadow:0 2px 12px rgba(255,154,0,.4)}\n.vipb[hidden],.redeem[hidden]{display:none}\n.redeem{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:6px}\n.redeem .tm{text-align:center}\n.redeem .mini{align-self:center}\n@media (prefers-reduced-motion:reduce){#pager,.sb,.chips{transition:none}}\n\n/* Indikator mengetik */\n.typ{display:flex;align-items:center;gap:8px;padding:2px 16px 6px}\n.typ[hidden]{display:none}\n.typn{font-size:12px;color:var(--tx2)}\n.typb{display:inline-flex;gap:4px;align-items:center;padding:10px 14px;border-radius:18px;background:var(--glass);border:1px solid var(--gb)}\n.typb i{width:7px;height:7px;border-radius:50%;background:var(--tx2);display:block;animation:tdot 1.2s infinite ease-in-out}\n.typb i:nth-child(2){animation-delay:.15s}.typb i:nth-child(3){animation-delay:.3s}\n@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}\n@media (prefers-reduced-motion:reduce){.typb i{animation:none}}\n\n/* Fitur ala WhatsApp */\n.pinb{margin:0 12px 4px}.pinb[hidden]{display:none}\n.pinr{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--gb);font-size:13px;cursor:pointer}\n.pinr .pt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.ttlr{font-size:12px;color:var(--tx2);text-align:center;padding:4px 0}\n.csb{display:flex;gap:8px;align-items:center;margin:0 12px 6px}\n.csb input{flex:1;padding:10px 14px;border-radius:14px;border:1px solid var(--gb);background:var(--glass);color:var(--tx);font-size:15px;outline:0}\n.mnl{display:flex;flex-direction:column;margin:0 12px;border-radius:14px 14px 0 0;background:var(--glass);border:1px solid var(--gb);border-bottom:0;overflow:hidden}.mnl[hidden]{display:none}\n.mnr{display:flex;align-items:center;gap:10px;padding:8px 12px;border:0;background:none;color:var(--tx);font-size:15px;text-align:left;cursor:pointer}\n.mnr .av{width:28px;height:28px;font-size:13px;flex:none}\n.mn{color:#34d399;font-weight:600}.b.me .mn{color:#fff;text-decoration:underline}\n.hl{background:rgba(255,214,0,.4);border-radius:3px;color:inherit}\n.b.mtd{box-shadow:inset 3px 0 0 #34d399}\n.b.flash{outline:2px solid #34d399;outline-offset:2px}\n.dl{font-style:italic;opacity:.75}\n.pn{margin-left:6px;font-size:12px}\n.tm.onl{color:#34d399}\n.priv{display:flex;align-items:center;gap:10px;justify-content:center;font-size:14px;color:var(--tx2);margin:6px 0}\n.poll{min-width:210px}.pq{font-weight:600;margin-bottom:8px}\n.po{position:relative;display:flex;justify-content:space-between;gap:10px;width:100%;margin:4px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--gb);background:rgba(127,127,127,.14);color:inherit;font-size:14px;overflow:hidden;text-align:left;cursor:pointer}\n.po i{position:absolute;left:0;top:0;bottom:0;background:rgba(52,211,153,.35);z-index:0;transition:width .3s}\n.po span{position:relative;z-index:1}.po.on{border-color:#34d399}\n.pt2{font-size:12px;opacity:.7;margin-top:4px}\n.loc{min-width:180px;text-align:center;padding:4px}.loc .lp{font-size:34px}.loc .lt{font-weight:600;margin-bottom:4px}.loc .mini{margin-top:8px}\n.cc{display:flex;align-items:center;gap:10px;min-width:210px}.cc .av{width:38px;height:38px;font-size:16px;flex:none}.cc .cn{flex:1;font-weight:600}\n\n/* Stiker, saluran, kunci */\n.stk{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:2px!important}\n.stk img{width:150px;height:150px;object-fit:contain;display:block}\n.stg2{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-height:46vh;overflow-y:auto;padding:4px}\n.stt2{position:relative;aspect-ratio:1;border-radius:14px;background:var(--glass);border:1px solid var(--gb);display:flex;align-items:center;justify-content:center;padding:4px;cursor:pointer}\n.stt2 img{width:100%;height:100%;object-fit:contain}\n.stt2.new{font-size:32px;color:var(--tx2)}\n.stt2 .xx{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;font-size:13px;line-height:1;cursor:pointer}\n.stke{position:fixed;inset:0;z-index:60;background:#0b0f12;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}\n.stkt{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}\n.stkc{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:0 12px}\n.stkc canvas{width:min(92vw,48vh);height:min(92vw,48vh);touch-action:none;border-radius:20px;background:repeating-conic-gradient(#2a2f33 0 25%,#1d2124 0 50%) 0 0/20px 20px}\n.stkb{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px}\n.stkr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}\n.stkr .on{outline:2px solid #34d399}\n.stkr .fld{flex:1;min-width:0}\n.stkp{display:flex;gap:10px;justify-content:center}\n.stkp i{width:28px;height:28px;border-radius:50%;border:2px solid transparent;display:block;cursor:pointer}\n.stkp i.on{border-color:#fff}\n.stks{width:100%}\n.chh{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 4px;margin-top:8px}\n.chh b{font-size:17px}\n.chh2{padding:10px 18px 2px;font-size:13px;color:var(--tx2)}\n.chr{display:flex;align-items:center;gap:12px;padding:10px 16px;margin:2px 8px;border-radius:20px;cursor:pointer}\n.chr .ci{flex:1;min-width:0}.chr .cn{font-weight:600}\n.chr .tm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#34d399;margin-left:8px}\n.chv{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--base);padding-top:env(safe-area-inset-top,0px)}\n.chvh{display:flex;align-items:center;gap:10px;padding:10px 12px}\n.chvh .cn{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.chvh .tm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.chvh .mini[hidden]{display:none}\n.chl{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 12px}\n.chl .b{max-width:92%;align-self:flex-start}\n.chl .b img{max-width:100%;border-radius:12px;display:block;margin-bottom:6px}\n.chc{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));align-items:center}\n.lk{position:fixed;inset:0;z-index:100;background:#05090d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}\n.lkd{display:flex;gap:14px}\n.lkd i{width:14px;height:14px;border-radius:50%;border:2px solid #fff;display:block}\n.lkd i.on{background:#34d399;border-color:#34d399}\n.lkp{display:grid;grid-template-columns:repeat(3,72px);gap:14px;margin-top:14px}\n.lkk{height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:26px;cursor:pointer}\n\n/* Saluran ala chat */\n.chv .ch .mini[hidden],.cp[hidden],.chro[hidden]{display:none}\n.chv .cn{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.chm{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px;display:flex;flex-direction:column;gap:4px;background:transparent}\n.chm .b{max-width:92%;align-self:flex-start}\n.chm .b img{max-width:100%;border-radius:12px;display:block;margin-bottom:6px}\n.dsep{align-self:center;margin:10px 0 4px;padding:4px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--gb);font-size:12px;color:var(--tx2)}\n.chro{padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;color:var(--tx2)}\n.chp{position:fixed;inset:0;z-index:35;background:var(--base);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}\n.chps{flex:1;overflow-y:auto;padding:12px 16px 28px;display:flex;flex-direction:column;gap:10px}\n.chacts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}\n.chiv{min-width:230px}\n.chia{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}\n";document.head.append(st)}
 function buildMain(){
   ensureCss();screen='main';app.textContent='';
@@ -833,7 +922,7 @@ function buildMain(){
   [['all','Semua'],['unread','Belum dibaca'],['group','Grup']].forEach(([k,l])=>{const c=h('button','chip'+(filter===k?' on':''),l);c.onclick=()=>{filter=k;[...chips.children].forEach(x=>x.classList.toggle('on',x===c));fillBody()};chips.append(c)});
   const body=h('div');body.id='body';const pager=h('div');pager.id='pager';TABS.forEach(k=>{const p=h('div','pane');p.id='p-'+k;pager.append(p)});body.append(pager);swipe(body,pager);
   const nav=h('div','nav');
-  [['chats','chat','Obrolan'],['status','status','Status'],['contacts','users','Kontak'],['profile','user','Profil']].forEach(([k,i,l])=>{const b=h('button','nv'+(tab===k?' on':''));b.dataset.k=k;b.append(ico(i),document.createTextNode(l));b.onclick=()=>goTab(k,true);nav.append(b)});
+  [['chats','chat','Obrolan'],['status','status','Status'],['contacts','users','Kontak'],['shop','shop','Shop'],['profile','user','Profil']].forEach(([k,i,l])=>{const b=h('button','nv'+(tab===k?' on':''));b.dataset.k=k;b.append(ico(i),document.createTextNode(l));b.onclick=()=>goTab(k,true);nav.append(b)});
   app.append(top,t,sb,chips,body,nav);fillBody();goTab(tab,false);
 }
 function updBadge(){
@@ -846,7 +935,7 @@ function updBadge(){
 function setHead(){
   const sb=$('#sb'),ch=$('#chips'),t=$('#ttl');if(!sb||!t)return;
   sb.classList.toggle('cl',tab!=='chats');ch.classList.toggle('cl',tab!=='chats');
-  t.textContent=tab==='chats'?me.name:tab==='status'?'Status':tab==='contacts'?'Kontak':'Profil';
+  t.textContent=tab==='chats'?me.name:tab==='status'?'Status':tab==='contacts'?'Kontak':tab==='shop'?'Shop':'Profil';
 }
 function goTab(k,anim){
   const i=TABS.indexOf(k),pg=$('#pager');if(i<0||!pg)return;
@@ -885,16 +974,17 @@ function swipe(body,pg){
 }
 function fillBody(){
   if(!$('#pager'))return;
-  [['chats',listChats],['status',storyGrid],['contacts',listContacts]].forEach(([k,fn])=>{const p=$('#p-'+k),st=p.scrollTop;p.textContent='';fn(p);p.scrollTop=st});
+  [['chats',listChats],['status',storyGrid],['contacts',listContacts],['shop',buildShop]].forEach(([k,fn])=>{const p=$('#p-'+k),st=p.scrollTop;p.textContent='';fn(p);p.scrollTop=st});
   buildProfile();setHead();updVip();updBadge();
 }
-function updVip(){const v=$('#vipb'),r=$('#rdm'),k=badgeOf(me),on=!!k;if(v){v.hidden=!on;if(on)setVipb(v,k)}if(r)r.hidden=k==='owner'}
+function updVip(){const v=$('#vipb'),r=$('#rdm'),k=badgeOf(me),on=!!k,mi=$('#myid');if(v){v.hidden=!on;if(on)setVipb(v,k)}if(r)r.hidden=k==='owner';if(mi){mi.hidden=!(me&&me.rid);mi.textContent='ID kamu: '+((me&&me.rid)||'')+' · salin'}}
 /* Panel profil dibuat sekali supaya isian tidak hilang saat data lain diperbarui */
 function buildProfile(){
   const p=$('#p-profile');if(!p||p.firstChild)return;
   const f=h('div','form');
   form(f,me,'Simpan',d=>db.doc('users/'+uid).set(d,{merge:true}));
   const vb=h('div','vipb vb');vb.id='vipb';vb.hidden=true;f.insertBefore(vb,f.children[1]);
+  const mid=h('button','myid');mid.id='myid';mid.hidden=true;mid.onclick=()=>{if(me&&me.rid)copyText(me.rid,'ID disalin')};f.insertBefore(mid,f.children[2]);
   const tb=h('button','mini ghost','Tes notifikasi');tb.style.alignSelf='center';
   tb.onclick=async()=>{if(!('Notification' in window)){tb.textContent='Browser ini tidak mendukung';return}let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){tb.textContent='Izin notifikasi ditolak';return}showSys('RafChat','Notifikasi berhasil ✓','test');tb.textContent='Terkirim, cek bilah notifikasi'};
   const rd=h('div','redeem'),ri=h('input','fld'),rb=h('button','mini ghost','Tukar kode'),re=h('div','err');rd.id='rdm';
@@ -1017,8 +1107,8 @@ function actionSheet(items,head){
   items.forEach(([i,t,fn,danger])=>{const b=h('button','mi'+(danger?' dg':''));b.append(ico(i),h('span',null,t));b.onclick=()=>{if(!ok())return;o.remove();fn()};box.append(b)});
   o.onclick=e=>{if(e.target===o&&ok())o.remove()};o.append(box);document.body.append(o);
 }
-function copyText(t){
-  const ok=()=>toast('Pesan disalin'),fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('Gagal menyalin')}a.remove()};
+function copyText(t,msg){
+  const ok=()=>toast(msg||'Pesan disalin'),fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('Gagal menyalin')}a.remove()};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
 }
 const RX=['👍','❤️','😂','😮','😢','🙏'];
