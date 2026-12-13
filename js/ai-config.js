@@ -4,9 +4,9 @@
 window.RAFZ_AI={
   name:'Rafz AI',
   provider:'openai',   // 'openai' (kompatibel OpenAI) atau 'anthropic'
-  endpoint:'https://api.openai.com/v1/chat/completions',
-  model:'gpt-4o-mini',
-  apiKey:'ISI_API_KEY_DI_SINI',
+  endpoint:'https://bansos.gratis/v1',
+  model:'gpt-6.2-astra',
+  apiKey:'sk-jZutXTuOty8l6pv44kyRKhXT3bu1MQL1vfCdvTACcwpnnBwA',
   maxTokens:1024,
   system:'Kamu adalah Rafz AI, asisten pintar di dalam aplikasi chat RafChat. Jawab ramah, singkat, dan jelas. Gunakan bahasa yang sama dengan pengguna.'
   /* Contoh penyedia lain (provider tetap 'openai'):
