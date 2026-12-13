@@ -1,3 +1,4 @@
+if(typeof window.LOC!=="function"){window.LANG=window.LANG||"id";window.LOC=function(){return window.LANG==="en"?"en-US":"id-ID"}}
 const $=s=>document.querySelector(s),app=$('#app');
 function h(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const COLORS=['#00a884','#1f7aec','#8e44ad','#e67e22','#d63031','#16a085','#e84393','#636e72'];
