@@ -857,3 +857,9 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 :root[data-app] #bgx svg{display:none!important}
 :root[data-app] .scard,:root[data-app] .ctxg.row,:root[data-app] .gsec,:root[data-app] .pft,:root[data-app] .pfl,:root[data-app] .grl{box-shadow:none!important}
 @media (hover:hover) and (pointer:fine){:root[data-app] #app{max-width:400px}}
+/* harga + kode promo di Shop */
+.ptag{display:flex;align-items:baseline;gap:8px;margin-top:3px}
+.ptag b{font-size:14px;color:var(--tx)}
+.ptag s{font-size:12.5px;color:var(--tx2);opacity:.75}
+.ptag s+b{color:#2bb673}
+.tm.pok{color:#2bb673}
