@@ -383,7 +383,7 @@ function openPanel(){
    return ask(buildContent(full,pr.imgs));
   }).then(function(r){th.remove();add('assistant',r);hist.push({role:'assistant',content:r});save();sfx('recv')},function(e){
    th.remove();hist.pop();save();
-   add('assistant',e&&e.message==='nokey'?TX.nokey:(e&&e.name==='TypeError'?TX.net:TX.err+((e&&e.message)||'')),true);
+   add('assistant',e&&e.message==='nokey'?TX.nokey:(e&&e.name==='TypeError'?TX.net+' ['+((function(){try{return new URL(C.endpoint).host}catch(x){return 'endpoint?'}})())+']':TX.err+((e&&e.message)||'')),true);
   }).then(function(){busy=false;sd.disabled=false;inp.focus()});
  }
  sd.onclick=send;inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();send()}};
