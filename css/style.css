@@ -851,3 +851,9 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 .row.fsel .fck{display:block}
 .row.fsel{background:rgba(33,192,99,.16)}
 .sheet .btn:disabled{opacity:.5}
+
+/* ===== Mode Aplikasi: ringan, tanpa liquid glass & animasi ===== */
+:root[data-app] *,:root[data-app] *::before,:root[data-app] *::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+:root[data-app] #bgx svg{display:none!important}
+:root[data-app] .scard,:root[data-app] .ctxg.row,:root[data-app] .gsec,:root[data-app] .pft,:root[data-app] .pfl,:root[data-app] .grl{box-shadow:none!important}
+@media (hover:hover) and (pointer:fine){:root[data-app] #app{max-width:400px}}
