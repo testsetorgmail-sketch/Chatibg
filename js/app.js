@@ -876,7 +876,7 @@ function rowEl(info,line,time,un,go,hold){
   l2.append(h('div','pv',line));if(un)l2.append(h('span','bd',un>99?'99+':un));
   mid.append(l1,l2);r.append(avatar(info),mid);r.onclick=go;if(hold)longPress(r,hold);return r;
 }
-function open(id){openChat=id;reads[id]=Date.now();saveReads();render()}
+function openChatId(id){openChat=id;reads[id]=Date.now();saveReads();render()}
 function listChats(b){notifBanner(b);if(gErr){const r=h('div','nb');r.append(h('span',null,'Grup tidak aktif: '+gErr));b.append(r)}
   const m=groups();
   let rows=Object.keys(m).map(id=>({id,l:m[id][0],un:unreadOf(m[id],id),info:chatInfo(id)}));
@@ -901,7 +901,7 @@ function listChats(b){notifBanner(b);if(gErr){const r=h('div','nb');r.append(h('
       ['archive',isA?'Keluarkan dari arsip':'Arsipkan',()=>{saveArch(isA?arch.filter(x=>x!==r.id):arch.concat(r.id));toast(isA?'Obrolan dikeluarkan dari arsip':'Obrolan diarsipkan')}]
     ];
     if(oth)items.push(['block',isB?'Buka blokir':'Blokir',()=>{saveBlocked(isB?blocked.filter(x=>x!==oth):blocked.concat(oth));toast(isB?'Blokir dibuka':'Kontak diblokir')},!isB]);
-    const el=rowEl(r.info,line,r.l?tf(r.l.ts):'',r.un,()=>open(r.id),function(){rowMenu(this,items,r.info.name)});
+    const el=rowEl(r.info,line,r.l?tf(r.l.ts):'',r.un,()=>openChatId(r.id),function(){rowMenu(this,items,r.info.name)});
     if(isP&&!showArch)el.querySelector('.l2').append(h('span','pn','📌'));
     b.append(el);
   });
@@ -1037,7 +1037,7 @@ function listContacts(b){
   const list=myC.map(id=>users[id]).filter(Boolean).sort((a,c)=>a.name.localeCompare(c.name));
   if(!list.length){b.append(h('div','empty','Belum ada kontak. Tap + di kanan atas untuk menambah lewat nama.'));return}
   list.forEach(u=>{
-    const r=rowEl(u,u.about||'','',0,()=>{tab='chats';open(dmId(u.uid))}),x=h('button','mini ghost','Hapus');
+    const r=rowEl(u,u.about||'','',0,()=>{tab='chats';openChatId(dmId(u.uid))}),x=h('button','mini ghost','Hapus');
     x.onclick=e=>{e.stopPropagation();saveContacts(myC.filter(i=>i!==u.uid))};r.firstChild.style.cursor='pointer';r.firstChild.onclick=e=>{e.stopPropagation();showProfile(u.uid)};r.append(x);b.append(r);
   });
 }
@@ -1632,7 +1632,7 @@ function createGroup(){
     try{
       const data={name,members:[uid].concat(Array.from(pick)),owner:uid,color:COLORS[Math.floor(Math.random()*COLORS.length)],ts:Date.now()};
       const ref=await db.collection('groups').add(data);myG[ref.id]=data;
-      o.remove();tab='chats';open('g:'+ref.id);
+      o.remove();tab='chats';openChatId('g:'+ref.id);
     }catch(e){err.textContent='Gagal: '+(e.code||e.message);btn.disabled=false}
   };
   o.onclick=e=>{if(e.target===o)o.remove()};
@@ -1889,7 +1889,7 @@ function showProfile(id){
   const h2=h('h2',null,u.name||'Pengguna');if(badgeOf(u))h2.append(vipTag(u));box.append(av,h2);if(badgeOf(u)){const vp=h('div','vipb vb');setVipb(vp,badgeOf(u));vp.style.margin='4px auto';vp.style.width='fit-content';box.append(vp)}box.append(h('div','tm',u.about||''));
   if(id!==uid){const pt=presence(u);if(pt)box.append(h('div','tm'+(pt==='online'?' onl':''),pt))}
   if(id!==uid){
-    const row=h('div','sw'),go=f=>{o.remove();tab='chats';open(dmId(id));if(f)f()};
+    const row=h('div','sw'),go=f=>{o.remove();tab='chats';openChatId(dmId(id));if(f)f()};
     const m=h('button','mini','Pesan'),p=h('button','mini','Telepon'),v=h('button','mini','Video');
     m.onclick=()=>go();p.onclick=()=>go(()=>startCall(id));v.onclick=()=>go(()=>startCall(id,true));
     const has=myC.includes(id),c=h('button','mini ghost',has?'Hapus kontak':'Tambah kontak');
