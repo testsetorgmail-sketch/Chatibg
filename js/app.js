@@ -969,7 +969,7 @@ function promoGot(code){
   const o=h('div','sheet'),box=h('div','sc ctr'),cp=h('button','btn','Salin kode'),ok=h('button','mini ghost','Tutup');
   cp.onclick=()=>copyText(code,'Kode promo disalin');ok.onclick=()=>o.remove();ok.style.alignSelf='center';
   const cd=h('div','pcode',code);
-  box.append(h('h2',null,'Kamu dapat kode promo! 🎁'),h('div','tm shc','Diskon '+PROMO_PCT+'% untuk 1x pembelian item apa pun di Shop. Masukkan kode ini saat membeli. Bisa juga kamu kasih ke teman.'),cd,cp,ok);
+  box.append(h('h2',null,'Kamu dapat kode promo! 🎁'),h('div','tm shc','Diskon '+PROMO_PCT+'% untuk 1x pembelian item apa pun di Shop. Masukkan kode ini di kolom Kode promo di halaman Shop. Bisa juga kamu kasih ke teman.'),cd,cp,ok);
   o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
 function ciCard(){
@@ -988,10 +988,33 @@ function ciCard(){
     try{const r=await doCheckin();toast('Check-in berhasil! +'+rcf(r.amt)+' RC');if(r.code)promoGot(r.code)}
     catch(e){toast(ciErr(e));b.disabled=false}};
   c.append(b);
-  c.append(h('div','tm cit','Hari ke-7 dapat kode promo diskon '+PROMO_PCT+'%. Masukkan kodenya saat membeli item di Shop.'));
+  c.append(h('div','tm cit','Hari ke-7 dapat kode promo diskon '+PROMO_PCT+'%. Masukkan kodenya di kolom Kode promo di halaman Shop, harga langsung terpotong.'));
   const row=h('div','cip');
   if(me&&me.promoCode){const mc=h('button','mini ghost','🎁 '+me.promoCode+' · salin');mc.onclick=()=>copyText(me.promoCode,'Kode promo disalin');row.append(mc)}
   c.append(row);return c;
+}
+let shopPromo='',shopPromoDraft='';
+function promoBox(){
+  const c=h('div','cic'),row=h('div','cip'),inp=h('input','fld'),b=h('button','mini go',shopPromo?'Lepas':'Pakai'),msg=h('div','tm cit');
+  c.append(h('b',null,'Kode promo'));
+  inp.placeholder='PROMO-XXXX-XXXX';inp.maxLength=20;inp.autocapitalize='characters';inp.autocomplete='off';inp.style.flex='1';inp.style.minWidth='0';
+  inp.value=shopPromo||shopPromoDraft;inp.disabled=!!shopPromo;
+  inp.oninput=()=>{shopPromoDraft=inp.value};
+  msg.textContent=shopPromo?'Diskon '+PROMO_PCT+'% terpasang. Harga di bawah sudah termasuk diskon. Kode hangus setelah dipakai.':'Punya kode promo? Masukkan di sini, harga semua item langsung turun '+PROMO_PCT+'%.';
+  if(shopPromo)msg.classList.add('pok');
+  b.onclick=async()=>{
+    if(shopPromo){shopPromo='';shopPromoDraft='';fillBody();return}
+    b.disabled=true;msg.classList.remove('pok');msg.textContent='Memeriksa kode…';
+    try{shopPromo=await checkPromo(inp.value);shopPromoDraft='';toast('Kode promo terpasang: diskon '+PROMO_PCT+'%');fillBody()}
+    catch(e){msg.textContent=ciErr(e);b.disabled=false}};
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!shopPromo)b.click()};
+  row.append(inp,b);row.style.flexWrap='nowrap';c.append(row,msg);return c;
+}
+function priceTag(p){
+  const e=h('span','ptag');
+  if(shopPromo){const o=h('s',null,rcf(p)+' RC'),n=h('b',null,rcf(promoPrice(p))+' RC');e.append(o,n)}
+  else e.append(h('b',null,rcf(p)+' RC'));
+  return e;
 }
 function buildShop(p){
   const w=h('div','shop');
@@ -1005,11 +1028,11 @@ function buildShop(p){
   buy.target='_blank';buy.rel='noopener noreferrer';
   wl.append(h('div','wl','Saldo coin'),a,idb,buy);
   const st=h('div','shst'+(badgeOf(me)?' on':''),vipLine());
-  w.append(hd,wl,ciCard(),h('div','shs','Item'),st);
+  w.append(hd,wl,ciCard(),promoBox(),h('div','shs','Item'),st);
   SHOP_ITEMS.forEach(it=>{
     const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';
-    const row=h('div','shb'),t=h('div','sht'),b=h('button','mini go','Beli · '+rcf(it.price)+' RC');
-    t.append(h('b',null,it.title),h('span',null,it.desc));
+    const row=h('div','shb'),t=h('div','sht'),b=h('button','mini go','Beli');
+    t.append(h('b',null,it.title),h('span',null,it.desc),priceTag(it.price));
     b.onclick=()=>buyConfirm(it);
     row.append(t,b);card.append(im,row);w.append(card);
   });
@@ -1035,7 +1058,7 @@ function perkCard(id,d,kind){
   else if(kind==='title'){const ic=h('span');ic.style.lineHeight='0';ic.innerHTML='<svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true"><defs><linearGradient id="tgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset="1" stop-color="#ff8a00"/></linearGradient></defs><path d="M8 8h18l16 16a3 3 0 0 1 0 4L28 42a3 3 0 0 1-4 0L8 26z" fill="url(#tgl)"/><circle cx="17" cy="17" r="3.5" fill="#fff"/><path d="M21 31l9-9" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/></svg>';pv.append(ic)}
   else{const im=h('img');im.src=premStkS(id,0);im.alt=d.n;pv.append(im)}
   t.append(h('b',null,d.n),h('span',null,d.desc));
-  if(!owned){b.textContent='Beli · '+rcf(d.price)+' RC';b.onclick=()=>buyConfirm({id,title:d.n,price:d.price})}
+  if(!owned){b.textContent='Beli';t.append(priceTag(d.price));b.onclick=()=>buyConfirm({id,title:d.n,price:d.price})}
   else if(field){const on=me[field]===id;b.textContent=on?'Lepas':'Pakai';if(on)b.classList.add('ghost');b.onclick=()=>equip(field,on?'':id)}
   else if(kind==='title'){b.textContent=me.title?'Ubah':'Atur';b.onclick=titleSheet}
   else{b.textContent='Dimiliki ✓';b.classList.add('ghost');b.disabled=true}
@@ -1054,28 +1077,21 @@ function titleSheet(){
 }
 function buyConfirm(it){
   if(document.querySelector('.sheet'))return;
-  const bal=me&&me.rc!=null?me.rc:0;let promo='';
+  const bal=me&&me.rc!=null?me.rc:0,promo=shopPromo;
   const o=h('div','sheet'),box=h('div','sc'),err=h('div','err'),ok=h('button','btn'),no=h('button','mini ghost','Batal');
-  const pr=h('div','tm shc'),af=h('div','tm shc'),pm=h('div','tm shc'),prow=h('div','cip'),pi=h('input','fld'),pb=h('button','mini ghost','Pakai');
+  const pr=h('div','tm shc'),af=h('div','tm shc');
   no.style.alignSelf='center';
-  pi.placeholder='Kode promo (opsional)';pi.maxLength=20;pi.autocapitalize='characters';pi.autocomplete='off';pi.style.flex='1';pi.style.minWidth='0';
-  const draw=()=>{
-    const p=promo?promoPrice(it.price):it.price,enough=bal>=p;
-    pr.textContent=promo?'Harga '+rcf(it.price)+' → '+rcf(p)+' RC (diskon '+PROMO_PCT+'%) · Saldo kamu '+rcf(bal)+' RC':'Harga '+rcf(it.price)+' RC · Saldo kamu '+rcf(bal)+' RC';
-    af.textContent=enough?'Sisa saldo setelah beli: '+rcf(bal-p)+' RC':'Tutup ini lalu tap “Beli coin” untuk isi saldo.';
-    ok.textContent=enough?'Beli sekarang':'Saldo tidak cukup';ok.disabled=!enough;
-  };
-  pb.onclick=async()=>{pb.disabled=true;pm.textContent='';
-    try{promo=await checkPromo(pi.value);pi.value=promo;pi.disabled=true;pb.textContent='Terpasang ✓';pm.textContent='Diskon '+PROMO_PCT+'% terpasang. Kode ini hangus setelah dipakai.';draw()}
-    catch(e){pm.textContent=ciErr(e);pb.disabled=false}};
-  prow.append(pi,pb);prow.style.flexWrap='nowrap';
+  const p=promo?promoPrice(it.price):it.price,enough=bal>=p;
+  pr.textContent=promo?'Harga '+rcf(it.price)+' → '+rcf(p)+' RC (diskon '+PROMO_PCT+'%) · Saldo kamu '+rcf(bal)+' RC':'Harga '+rcf(it.price)+' RC · Saldo kamu '+rcf(bal)+' RC';
+  af.textContent=enough?'Sisa saldo setelah beli: '+rcf(bal-p)+' RC':'Tutup ini lalu tap “Beli coin” untuk isi saldo.';
+  ok.textContent=enough?'Beli sekarang':'Saldo tidak cukup';ok.disabled=!enough;
   box.append(h('h2',null,it.title),pr,af);
   if(it.days&&vipOn(me))box.append(h('div','tm shc','Masa aktif VIP kamu akan diperpanjang '+it.days+' hari.'));
-  box.append(prow,pm,ok,no,err);draw();
+  box.append(ok,no,err);
   no.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
   ok.onclick=async()=>{ok.disabled=true;no.disabled=true;err.textContent='';
-    try{if(it.days)await buyVip(it,promo);else await buyItem(it,promo);o.remove();toast(it.days?'Berhasil! '+it.title+' aktif':'Berhasil! '+it.title+' jadi milikmu ✨')}
-    catch(e){err.textContent=e.code==='permission-denied'?'Pembelian ditolak. Cek jam perangkat dan pastikan firestore.rules terbaru sudah dipublish':(e.message||'Gagal membeli');ok.disabled=false;no.disabled=false}};
+    try{if(it.days)await buyVip(it,promo);else await buyItem(it,promo);if(promo){shopPromo='';shopPromoDraft=''}o.remove();toast(it.days?'Berhasil! '+it.title+' aktif':'Berhasil! '+it.title+' jadi milikmu ✨')}
+    catch(e){if(promo&&/sudah dipakai|tidak ditemukan/.test(e.message||'')){shopPromo='';o.remove();fillBody()}err.textContent=e.code==='permission-denied'?'Pembelian ditolak. Cek jam perangkat dan pastikan firestore.rules terbaru sudah dipublish':(e.message||'Gagal membeli');ok.disabled=false;no.disabled=false}};
   o.append(box);document.body.append(o);
 }
 async function buyItem(it,promo){
