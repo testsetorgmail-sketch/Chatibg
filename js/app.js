@@ -196,7 +196,7 @@ async function delAll(m){
   try{await db.collection('msgs').doc(m.id).update(u);toast('Pesan dihapus untuk semua')}catch(e){toast('Gagal menghapus: '+(e.code||'error'))}
 }
 function delMsg(m){
-  if(!((m.from===uid||(isOwnerMe()&&m.chat==='general'))&&m.id)){delLocal(m);return}
+  if(!((m.from===uid||(isOwnerMe()&&m.chat==='general'))&&m.id)){if(m.chat==='general'&&m.from!==uid)toast('Hapus untuk semua hanya untuk OWNER (akunmu bukan owner)');delLocal(m);return}
   actionSheet([['trash','Hapus untuk saya',()=>delLocal(m),true],['trash','Hapus untuk semua',()=>delAll(m),true]],h('h2',null,'Hapus pesan?'));
 }
 /* ===== Mention, teks kaya ===== */
@@ -904,6 +904,71 @@ function vipLine(){
   if(vipOn(me)){const left=Math.max(1,Math.ceil((me.vipUntil-Date.now())/864e5));return 'VIP aktif sampai '+new Date(me.vipUntil).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+' · sisa '+left+' hari'}
   return 'Kamu belum jadi member VIP';
 }
+/* ===== Check-in harian + kode promo =====
+   Hadiah naik tiap hari berturut-turut (siklus 7 hari). Hari ke-7 juga memberi 1 kode promo (+1.500 RC) yang bisa
+   diskon PROMO_PCT% untuk 1x pembelian di Shop (item apa pun), bisa dipakai siapa saja satu kali. Nilai di sini HARUS sama dengan
+   firestore.rules (ciReward, pct == 35 dan faktor 65 = 100 - PROMO_PCT). Hari memakai WIB (UTC+7). */
+const CI_REWARDS=[200,300,400,500,600,800,1500],PROMO_PCT=35;
+function promoPrice(p){return Math.round(p*(100-PROMO_PCT)/100)}
+function ciDay(){return Math.floor((Date.now()+252e5)/864e5)}
+function ciState(){
+  const d=ciDay(),last=(me&&me.ci)||0,s=(me&&me.cis)||0,done=last===d;
+  return{d,done,cur:done?s:(last===d-1&&s<7?s:0),next:done?0:(last===d-1?(s%7)+1:1)};
+}
+function newPromo(){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(8);crypto.getRandomValues(b);
+  const c=Array.from(b,x=>A[x%A.length]).join('');return 'PROMO-'+c.slice(0,4)+'-'+c.slice(4)
+}
+async function doCheckin(){
+  const d=ciDay(),ref=db.doc('users/'+uid);let res=null;
+  await db.runTransaction(async t=>{
+    const sn=await t.get(ref),x=sn.data()||{};
+    if(typeof x.rc!=='number')throw new Error('Saldo belum siap, coba lagi sebentar');
+    const last=x.ci||0;if(last>=d)throw new Error('Kamu sudah check-in hari ini');
+    const st=last===d-1?((x.cis||0)%7)+1:1,amt=CI_REWARDS[st-1],u={rc:x.rc+amt,ci:d,cis:st};let code='';
+    if(st===7){code=newPromo();u.promoCode=code;t.set(db.doc('promos/'+code),{by:uid,pct:PROMO_PCT,usedBy:'',ts:Date.now()})}
+    t.update(ref,u);res={st,amt,code};
+  });
+  return res;
+}
+async function checkPromo(raw){
+  const code=String(raw||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(!/^PROMO-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code))throw new Error('Format kode salah, contoh: PROMO-AB12-CD34');
+  const ps=await db.doc('promos/'+code).get();
+  if(!ps.exists)throw new Error('Kode promo tidak ditemukan');
+  if(ps.data().usedBy)throw new Error('Kode promo ini sudah dipakai');
+  return code;
+}
+function ciErr(e){return e.code==='permission-denied'?'Ditolak. Cek jam perangkat (harus sesuai WIB) dan pastikan firestore.rules terbaru sudah dipublish':(e.message||'Gagal')}
+function promoGot(code){
+  if(document.querySelector('.sheet'))return;
+  const o=h('div','sheet'),box=h('div','sc ctr'),cp=h('button','btn','Salin kode'),ok=h('button','mini ghost','Tutup');
+  cp.onclick=()=>copyText(code,'Kode promo disalin');ok.onclick=()=>o.remove();ok.style.alignSelf='center';
+  const cd=h('div','pcode',code);
+  box.append(h('h2',null,'Kamu dapat kode promo! 🎁'),h('div','tm shc','Diskon '+PROMO_PCT+'% untuk 1x pembelian item apa pun di Shop. Masukkan kode ini saat membeli. Bisa juga kamu kasih ke teman.'),cd,cp,ok);
+  o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
+}
+function ciCard(){
+  const c=h('div','cic'),st=ciState(),hd=h('div','cih'),ht=h('div');
+  ht.append(h('b',null,'Check-in harian'),h('span',null,st.done?'Sudah check-in hari ini ✓ Kembali besok ya':(st.next>1?'Hari ke-'+st.next+' berturut-turut':'Check-in tiap hari, hadiah makin besar')));
+  hd.append(ht);c.append(hd);
+  const g=h('div','cig');
+  CI_REWARDS.forEach((r,i)=>{
+    const n=i+1,t=h('div','cid'+(n<=st.cur?' done':'')+(n===st.next?' now':'')+(n===7?' big':''));
+    t.append(h('i',null,'Hari '+n),h('b',null,n<=st.cur?'✓':'+'+rcf(r)));if(n===7)t.append(h('em',null,'+ Diskon '+PROMO_PCT+'%'));g.append(t);
+  });
+  c.append(g);
+  const b=h('button','btn cib',st.done?'Sudah check-in':'Check-in sekarang · +'+rcf(CI_REWARDS[st.next-1])+' RC');
+  b.disabled=st.done||!(me&&me.rc!=null);
+  b.onclick=async()=>{b.disabled=true;
+    try{const r=await doCheckin();toast('Check-in berhasil! +'+rcf(r.amt)+' RC');if(r.code)promoGot(r.code)}
+    catch(e){toast(ciErr(e));b.disabled=false}};
+  c.append(b);
+  c.append(h('div','tm cit','Hari ke-7 dapat kode promo diskon '+PROMO_PCT+'%. Masukkan kodenya saat membeli item di Shop.'));
+  const row=h('div','cip');
+  if(me&&me.promoCode){const mc=h('button','mini ghost','🎁 '+me.promoCode+' · salin');mc.onclick=()=>copyText(me.promoCode,'Kode promo disalin');row.append(mc)}
+  c.append(row);return c;
+}
 function buildShop(p){
   const w=h('div','shop');
   const hd=h('div','shh'),ht=h('div');ht.append(h('b',null,'RafChat Shop'),h('span',null,'Tukar coin dengan item spesial'));hd.append(shopLogo(54),ht);
@@ -916,7 +981,7 @@ function buildShop(p){
   buy.target='_blank';buy.rel='noopener noreferrer';
   wl.append(h('div','wl','Saldo coin'),a,idb,buy);
   const st=h('div','shst'+(badgeOf(me)?' on':''),vipLine());
-  w.append(hd,wl,h('div','shs','Item'),st);
+  w.append(hd,wl,ciCard(),h('div','shs','Item'),st);
   SHOP_ITEMS.forEach(it=>{
     const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';
     const row=h('div','shb'),t=h('div','sht'),b=h('button','mini go','Beli · '+rcf(it.price)+' RC');
@@ -965,37 +1030,52 @@ function titleSheet(){
 }
 function buyConfirm(it){
   if(document.querySelector('.sheet'))return;
-  const bal=me&&me.rc!=null?me.rc:0,enough=bal>=it.price;
-  const o=h('div','sheet'),box=h('div','sc'),err=h('div','err');
-  const ok=h('button','btn',enough?'Beli sekarang':'Saldo tidak cukup'),no=h('button','mini ghost','Batal');
-  ok.disabled=!enough;no.style.alignSelf='center';
-  box.append(h('h2',null,it.title),h('div','tm shc','Harga '+rcf(it.price)+' RC · Saldo kamu '+rcf(bal)+' RC'));
-  if(enough)box.append(h('div','tm shc','Sisa saldo setelah beli: '+rcf(bal-it.price)+' RC'));
-  else box.append(h('div','tm shc','Tutup ini lalu tap “Beli coin” untuk isi saldo.'));
+  const bal=me&&me.rc!=null?me.rc:0;let promo='';
+  const o=h('div','sheet'),box=h('div','sc'),err=h('div','err'),ok=h('button','btn'),no=h('button','mini ghost','Batal');
+  const pr=h('div','tm shc'),af=h('div','tm shc'),pm=h('div','tm shc'),prow=h('div','cip'),pi=h('input','fld'),pb=h('button','mini ghost','Pakai');
+  no.style.alignSelf='center';
+  pi.placeholder='Kode promo (opsional)';pi.maxLength=20;pi.autocapitalize='characters';pi.autocomplete='off';pi.style.flex='1';pi.style.minWidth='0';
+  const draw=()=>{
+    const p=promo?promoPrice(it.price):it.price,enough=bal>=p;
+    pr.textContent=promo?'Harga '+rcf(it.price)+' → '+rcf(p)+' RC (diskon '+PROMO_PCT+'%) · Saldo kamu '+rcf(bal)+' RC':'Harga '+rcf(it.price)+' RC · Saldo kamu '+rcf(bal)+' RC';
+    af.textContent=enough?'Sisa saldo setelah beli: '+rcf(bal-p)+' RC':'Tutup ini lalu tap “Beli coin” untuk isi saldo.';
+    ok.textContent=enough?'Beli sekarang':'Saldo tidak cukup';ok.disabled=!enough;
+  };
+  pb.onclick=async()=>{pb.disabled=true;pm.textContent='';
+    try{promo=await checkPromo(pi.value);pi.value=promo;pi.disabled=true;pb.textContent='Terpasang ✓';pm.textContent='Diskon '+PROMO_PCT+'% terpasang. Kode ini hangus setelah dipakai.';draw()}
+    catch(e){pm.textContent=ciErr(e);pb.disabled=false}};
+  prow.append(pi,pb);prow.style.flexWrap='nowrap';
+  box.append(h('h2',null,it.title),pr,af);
   if(it.days&&vipOn(me))box.append(h('div','tm shc','Masa aktif VIP kamu akan diperpanjang '+it.days+' hari.'));
-  box.append(ok,no,err);
+  box.append(prow,pm,ok,no,err);draw();
   no.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
   ok.onclick=async()=>{ok.disabled=true;no.disabled=true;err.textContent='';
-    try{if(it.days)await buyVip(it);else await buyItem(it);o.remove();toast(it.days?'Berhasil! '+it.title+' aktif':'Berhasil! '+it.title+' jadi milikmu ✨')}
+    try{if(it.days)await buyVip(it,promo);else await buyItem(it,promo);o.remove();toast(it.days?'Berhasil! '+it.title+' aktif':'Berhasil! '+it.title+' jadi milikmu ✨')}
     catch(e){err.textContent=e.code==='permission-denied'?'Pembelian ditolak. Cek jam perangkat dan pastikan firestore.rules terbaru sudah dipublish':(e.message||'Gagal membeli');ok.disabled=false;no.disabled=false}};
   o.append(box);document.body.append(o);
 }
-async function buyItem(it){
-  const ref=db.doc('users/'+uid);
+async function buyItem(it,promo){
+  const ref=db.doc('users/'+uid),pref=promo?db.doc('promos/'+promo):null;
   await db.runTransaction(async t=>{
     const s=await t.get(ref),d=s.data()||{},own=Array.isArray(d.own)?d.own:[];
+    let price=it.price;const u={};
+    if(pref){const ps=await t.get(pref);if(!ps.exists)throw new Error('Kode promo tidak ditemukan');if(ps.data().usedBy)throw new Error('Kode promo ini sudah dipakai');price=promoPrice(it.price);u.promoUse=promo}
     if(own.includes(it.id))throw new Error('Item ini sudah kamu miliki');
-    if(typeof d.rc!=='number'||d.rc<it.price)throw new Error('Saldo RC tidak cukup');
-    t.update(ref,{rc:d.rc-it.price,own:own.concat(it.id),lastBuy:it.id});
+    if(typeof d.rc!=='number'||d.rc<price)throw new Error('Saldo RC tidak cukup');
+    if(pref)t.update(pref,{usedBy:uid,usedAt:Date.now()});
+    t.update(ref,Object.assign({rc:d.rc-price,own:own.concat(it.id),lastBuy:it.id},u));
   });
 }
-async function buyVip(it){
-  const ref=db.doc('users/'+uid);
+async function buyVip(it,promo){
+  const ref=db.doc('users/'+uid),pref=promo?db.doc('promos/'+promo):null;
   await db.runTransaction(async t=>{
     const s=await t.get(ref),d=s.data()||{};
-    if(typeof d.rc!=='number'||d.rc<it.price)throw new Error('Saldo RC tidak cukup');
+    let price=it.price;const u={};
+    if(pref){const ps=await t.get(pref);if(!ps.exists)throw new Error('Kode promo tidak ditemukan');if(ps.data().usedBy)throw new Error('Kode promo ini sudah dipakai');price=promoPrice(it.price);u.promoUse=promo}
+    if(typeof d.rc!=='number'||d.rc<price)throw new Error('Saldo RC tidak cukup');
     const now=Date.now(),base=Math.max(now,d.vipUntil||0);
-    t.update(ref,{rc:d.rc-it.price,vipUntil:base+it.days*864e5,vipPlan:it.plan,vipAt:now});
+    if(pref)t.update(pref,{usedBy:uid,usedAt:Date.now()});
+    t.update(ref,Object.assign({rc:d.rc-price,vipUntil:base+it.days*864e5,vipPlan:it.plan,vipAt:now},u));
   });
 }
 function inviteApp(){const u=location.origin+location.pathname,t='Chat bareng aku di RafChat';if(navigator.share)navigator.share({title:'RafChat',text:t,url:u}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t+' '+u).then(()=>toast('Tautan disalin')).catch(()=>toast(u));else toast(u)}
@@ -2261,12 +2341,12 @@ function showGeneral(){
     fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;pick.textContent='Memuat…';try{await save({photo:await squarePhoto(f,224,.8)})}catch(e){pick.textContent='Gagal: '+(e.code||e.message)}};
     sv.onclick=async()=>{const n=nm.value.trim();if(n.length<2)return;sv.disabled=true;try{await save({name:n})}catch(e){sv.textContent='Gagal: '+(e.code||'error');sv.disabled=false}};
     box.append(pick,fi,nm,sv);
-  }
+  }else box.append(h('div','tm','Hanya akun OWNER yang bisa mengganti nama & foto grup. Akunmu bukan owner.'));
   o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
 function showGroup(gid){
   const g=myG[gid];if(!g){toast('Grup tidak ditemukan');return}
-  const o=h('div','sheet'),box=h('div','sc ctr'),admin=g.owner===uid,av=avatar(chatInfo('g:'+gid));
+  const o=h('div','sheet'),box=h('div','sc ctr'),isOwn=g.owner===uid,gad=g.admins||[],admin=isOwn||gad.includes(uid),av=avatar(chatInfo('g:'+gid));
   av.classList.add('big');if(safePhoto(g.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(g.photo)}
   box.append(av,h('h2',null,g.name),h('div','tm',(g.members||[]).length+' anggota'));
   if(admin){
@@ -2278,9 +2358,18 @@ function showGroup(gid){
     box.append(pick,fi,nm,sv);
   }
   const list=h('div','res');list.append(h('div','tm','Admin dan anggota'));
-  (g.members||[]).slice().sort((a,b)=>(b===g.owner)-(a===g.owner)).forEach(id=>{
-    const u=users[id]||{name:'Pengguna'},r=rowEl(u,id===uid?'Kamu':(u.about||''),'',0,()=>{o.remove();showProfile(id)});
-    if(id===g.owner)r.append(h('span','adm','Admin'));list.append(r);
+  const setAdmins=async(arr,msg)=>{try{await db.doc('groups/'+gid).update({admins:arr});myG[gid]=Object.assign({},myG[gid],{admins:arr});o.remove();showGroup(gid);toast(msg)}catch(e){toast('Gagal: '+(e.code||'error'))}};
+  (g.members||[]).slice().sort((a,b)=>((b===g.owner)-(a===g.owner))||((gad.includes(b))-(gad.includes(a)))).forEach(id=>{
+    const u=users[id]||{name:'Pengguna'},isA=gad.includes(id),nm=u.name||'Pengguna';
+    const go=()=>{
+      if(!admin||id===uid||id===g.owner){o.remove();showProfile(id);return}
+      const it=[['user','Lihat profil',()=>{o.remove();showProfile(id)}]];
+      if(!isA)it.push(['userplus','Jadikan admin grup',()=>setAdmins(gad.concat(id),nm+' sekarang admin grup')]);
+      else if(isOwn)it.push(['trash','Cabut dari admin',()=>setAdmins(gad.filter(x=>x!==id),nm+' bukan admin lagi'),true]);
+      actionSheet(it,h('h2',null,nm));
+    };
+    const r=rowEl(u,id===uid?'Kamu':(u.about||''),'',0,go);
+    if(id===g.owner)r.append(h('span','adm','Pemilik'));else if(isA)r.append(h('span','adm','Admin'));list.append(r);
   });
   box.append(list);o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
