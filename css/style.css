@@ -563,7 +563,8 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 .ssg{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 12px 12px;align-content:start;overscroll-behavior:contain}
 .sst{position:relative;aspect-ratio:1;border-radius:22px;background:rgba(128,128,128,.14);box-shadow:inset 0 0 0 1px var(--lg-rim2);display:grid;place-items:center;cursor:pointer;overflow:hidden;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
 .sst:active{transform:scale(.93)}
-.sst img{width:82%;height:82%;object-fit:contain;pointer-events:none}
+.sst{min-width:0;min-height:0}
+.sst img{position:absolute;left:9%;top:9%;width:82%;height:82%;max-width:none;object-fit:contain;pointer-events:none}
 .sstn{border:2px dashed var(--tx2);background:none;box-shadow:none;color:var(--tx2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.15;padding:4px;text-align:center;font-family:inherit}
 .sstn b{font-size:28px;line-height:1;font-weight:500}
 .ssf,.ssx{position:absolute;top:5px;width:26px;height:26px;border:0;border-radius:999px;background:rgba(0,0,0,.38);color:#fff;font-size:15px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:inherit}
