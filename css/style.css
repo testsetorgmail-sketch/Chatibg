@@ -750,12 +750,11 @@ body.booted #app{animation:appBoot .75s cubic-bezier(.34,1.3,.5,1) both}
 .stk img.pst{width:min(250px,68vw);height:min(250px,68vw);object-fit:contain;display:block;pointer-events:none}
 .shpv img[src^="data:image/svg"]{width:56px;height:56px}
 
-/* Grid stiker: tinggi tile dari ::before (rasio 1:1), gambar di dalamnya absolut 82% — berlaku untuk semua stiker (Jelajahi, Favorit, Premium) */
+/* Grid stiker: ukuran tile (--ts) dihitung di JS dari lebar grid, semua dalam piksel supaya tidak bertumpuk & tidak kebesaran (Jelajahi, Favorit, Premium) */
 .ssg{grid-auto-rows:auto;align-items:start}
-.sst{aspect-ratio:auto;display:block;height:auto;padding:0;min-width:0}
-.sst::before{content:"";display:block;padding-top:100%}
-.sst img{position:absolute;left:9%;top:9%;width:82%;height:82%;max-width:none;object-fit:contain;pointer-events:none}
-.sst.sstn{aspect-ratio:1;display:flex;padding:4px;box-sizing:border-box}
-.sst.sstn::before{display:none}
+.sst{aspect-ratio:auto;display:block;height:var(--ts,72px);padding:0;min-width:0;min-height:0;position:relative;overflow:hidden}
+.sst::before{display:none}
+.sst img{position:absolute;left:calc(var(--ts,72px)*.09);top:calc(var(--ts,72px)*.09);width:calc(var(--ts,72px)*.82);height:calc(var(--ts,72px)*.82);max-width:none;max-height:none;object-fit:contain;pointer-events:none}
+.sst.sstn{display:flex;padding:4px;box-sizing:border-box}
 /* Stiker di chat: semua stiker (biasa & premium) ukuran besar */
 .stk img{width:min(250px,68vw);height:min(250px,68vw);object-fit:contain;display:block}
