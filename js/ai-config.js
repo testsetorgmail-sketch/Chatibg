@@ -1,7 +1,7 @@
 window.RAFZ_AI={
   name:'Rafz AI',
   provider:'openai',
-  endpoint:'https://bansos.gratis/v1',
+  endpoint:'https://broad-firefly-d423.gaizan918.workers.dev/',
   model:'gpt-6.2-astra',
   apiKey:'proxy',
   maxTokens:1024,
