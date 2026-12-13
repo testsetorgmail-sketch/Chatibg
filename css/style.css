@@ -864,3 +864,9 @@ body.booted #app{animation:appBoot .75s cubic-bezier(.34,1.3,.5,1) both}
 .acr .act{flex:1;min-width:0}.acr .acn{font-weight:600}
 .acr .tm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mini.out{background:rgba(229,72,77,.16);color:#e5484d;align-self:center;padding:9px 22px}
+
+/* teruskan ke banyak obrolan */
+.row .fck{display:none;margin-left:auto;width:22px;height:22px;border-radius:50%;background:#21c063;color:#fff;font-size:13px;line-height:22px;text-align:center;flex:none}
+.row.fsel .fck{display:block}
+.row.fsel{background:rgba(33,192,99,.16)}
+.sheet .btn:disabled{opacity:.5}
