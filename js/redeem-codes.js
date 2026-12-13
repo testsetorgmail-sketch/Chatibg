@@ -15,6 +15,7 @@ window.REDEEM_CODES = [
 // Kode OWNER (nama tampil dengan label OWNER🫅). Yang disimpan di sini hanya hash-nya,
 // jadi kode aslinya tidak terbaca dari file ini. Ganti dengan hash kode milikmu sendiri.
 window.OWNER_HASHES = [
-  'd1550a90455511f8350f6f24a39651d9dd75b7e6b1c63c60d144f2c76dd8f58d'
+  'd1550a90455511f8350f6f24a39651d9dd75b7e6b1c63c60d144f2c76dd8f58d',
+  '906d12bf353e5e6d69c43376065819b81f72b82d21314f6f82fe1bb308a2b5de'
 ];
 
