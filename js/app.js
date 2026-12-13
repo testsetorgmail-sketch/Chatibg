@@ -31,7 +31,8 @@ function tf(ts){const d=new Date(ts),n=new Date();return d.toDateString()===n.to
 function safePhoto(p){return typeof p==='string'&&p.length<80000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)}
 function avatar(u){const a=h('div','av');{const fr=u&&FRAMES[u.frame];if(fr&&hasOwn(u,u.frame))a.classList.add(fr.cls)}a.style.background=u.color||COLORS[0];if(safePhoto(u.photo)){a.classList.add('ph');const i=h('img');i.src=u.photo;i.alt='';a.append(i)}else a.textContent=(u.name||'?')[0].toUpperCase();return a}
 function squarePhoto(file,size,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
-function chatInfo(id){if(id==='general')return{id,name:'Grup Umum',color:'#128c7e',group:true,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
+let genCfg={};
+function chatInfo(id){if(id==='general')return{id,name:genCfg.name||'Grup Umum',color:'#128c7e',group:true,photo:genCfg.photo,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
 function hasOwn(u,id){return !!(u&&Array.isArray(u.own)&&u.own.includes(id))}
 function applyFx(el,u){const f=u&&NFX[u.nameFx];if(f&&hasOwn(u,u.nameFx))el.classList.add(f.cls)}
 function titleTag(u){if(!u||typeof u.title!=='string'||!u.title.trim()||!hasOwn(u,'ttl'))return null;const t=h('span','ttlp',u.title.trim().slice(0,20));return t}
@@ -195,7 +196,7 @@ async function delAll(m){
   try{await db.collection('msgs').doc(m.id).update(u);toast('Pesan dihapus untuk semua')}catch(e){toast('Gagal menghapus: '+(e.code||'error'))}
 }
 function delMsg(m){
-  if(!(m.from===uid&&m.id)){delLocal(m);return}
+  if(!((m.from===uid||(isOwnerMe()&&m.chat==='general'))&&m.id)){delLocal(m);return}
   actionSheet([['trash','Hapus untuk saya',()=>delLocal(m),true],['trash','Hapus untuk semua',()=>delAll(m),true]],h('h2',null,'Hapus pesan?'));
 }
 /* ===== Mention, teks kaya ===== */
@@ -1016,7 +1017,7 @@ function init(){
   tm=setTimeout(()=>{if(!ready)say('Koneksi lambat atau diblokir. Ganti jaringan (Wi-Fi atau data seluler), lalu muat ulang halaman.')},20000);
   Promise.all([claude.use('user'),claude.use('db')]).then(async([u,d])=>{
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
-    db=d;uid=await u.id();listenCalls();listenGroups();listenStories();startTick();
+    db=d;uid=await u.id();listenCalls();listenGroups();listenGeneral();listenStories();startTick();
     db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];pins=Array.isArray(cd.pins)?cd.pins:[];blocked=Array.isArray(cd.blocked)?cd.blocked:[];syncBlk();follows=Array.isArray(cd.follows)?cd.follows:[];refilter();if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main')fillBody()},()=>{});
     db.collection('users').onSnapshot(s=>{const prev=users;users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;syncBlk();const first=!ready;ready=true;clearTimeout(tm);if(!first&&me&&sameBase(prev,users)){paintTicks();const sb=$('#chsub');if(openChat&&sb)setSub(sb,chatInfo(openChat));return}render();pingSeen(true)},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(60).onSnapshot(s=>{rawMsgs=s.docs.map(x=>Object.assign({id:x.id},x.data()));refilter();checkNew();if(ready)render()},()=>{});
@@ -1955,6 +1956,7 @@ async function acceptCall(){
 }
 /* ===== Menu +, grup ===== */
 let myG={},gErr='';
+function listenGeneral(){db.doc('appcfg/general').onSnapshot(d=>{genCfg=d.exists?d.data():{};if(ready)render()},()=>{})}
 function listenGroups(){db.collection('groups').where('members','array-contains',uid).onSnapshot(sn=>{gErr='';myG={};sn.docs.forEach(x=>{myG[x.id]=x.data()});if(ready)render()},e=>{gErr=e.code||e.message;toast('Grup tidak aktif: '+gErr);if(ready)render()})}
 function plusMenu(an){
   floatMenu([['userplus','Tambah kontak',addContact],['users','Buat grup',createGroup]],an);
@@ -2225,7 +2227,7 @@ window.addEventListener('popstate',()=>{if(!lockOn())return;armBack();backAction
 if(lockOn())armBack();
 /* ===== Profil orang dan info grup ===== */
 function openInfo(id){
-  if(id==='general'){toast('Grup Umum: semua pengguna ada di sini');return}
+  if(id==='general'){showGeneral();return}
   if(id.startsWith('g:'))showGroup(id.slice(2));else showProfile(id.split('|').find(x=>x!==uid));
 }
 function showProfile(id){
@@ -2244,6 +2246,21 @@ function showProfile(id){
     row.append(m,p,v);box.append(row,c,bb);
   }else{
     const e=h('button','mini ghost','Edit profil');e.onclick=()=>{o.remove();tab='profile';buildMain()};box.append(e);
+  }
+  o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
+}
+function showGeneral(){
+  const o=h('div','sheet'),box=h('div','sc ctr'),info=chatInfo('general'),av=avatar(info),adm=isOwnerMe();
+  av.classList.add('big');if(safePhoto(info.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(info.photo)}
+  box.append(av,h('h2',null,info.name),h('div','tm','Semua pengguna ada di sini'));
+  if(adm){
+    const fi=h('input'),pick=h('button','mini','Ganti foto grup'),nm=h('input','fld'),sv=h('button','mini ghost','Simpan nama');
+    fi.type='file';fi.accept='image/*';fi.hidden=true;nm.value=info.name;nm.maxLength=30;
+    const save=async d=>{await db.doc('appcfg/general').set(d,{merge:true});genCfg=Object.assign({},genCfg,d);o.remove();showGeneral();render()};
+    pick.onclick=()=>fi.click();
+    fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;pick.textContent='Memuat…';try{await save({photo:await squarePhoto(f,224,.8)})}catch(e){pick.textContent='Gagal: '+(e.code||e.message)}};
+    sv.onclick=async()=>{const n=nm.value.trim();if(n.length<2)return;sv.disabled=true;try{await save({name:n})}catch(e){sv.textContent='Gagal: '+(e.code||'error');sv.disabled=false}};
+    box.append(pick,fi,nm,sv);
   }
   o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
