@@ -2282,6 +2282,9 @@ function applySettings(){
   fam.push('sans-serif');
   root.style.setProperty('--ff',fam.join(','));
   if(window.EIOS)EIOS.set(S.emoji==='ios');
+  if(/^#[0-9a-f]{6}$/i.test(S.accent||'')){root.style.setProperty('--g',S.accent);root.style.setProperty('--mn','linear-gradient(135deg,'+S.accent+',color-mix(in srgb,'+S.accent+' 65%,#000))');root.setAttribute('data-acc','')}
+  else{root.style.removeProperty('--g');root.style.removeProperty('--mn');root.removeAttribute('data-acc')}
+  root.setAttribute('data-style',S.style==='neo'?'neo':'glass');
   root.style.setProperty('--bs',{small:'14px',normal:'15.5px',large:'18px'}[S.size]||'15.5px');
   if(S.theme==='light'||S.theme==='dark')root.setAttribute('data-theme',S.theme);else root.removeAttribute('data-theme');
   const dark=S.theme==='dark'||(S.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -2292,7 +2295,7 @@ function applySettings(){
   root.setAttribute('data-wall',S.wall==='abstract'?'abstract':photo?'photo':'solid');
   /* Mode Aplikasi: UI mengecil (~400 dpi), liquid glass & animasi mati */
   if(S.appMode)root.setAttribute('data-app','');else root.removeAttribute('data-app');
-  if(S.glass&&!S.appMode)root.removeAttribute('data-lite');else root.setAttribute('data-lite','');
+  if(S.glass&&!S.appMode&&S.style!=='neo')root.removeAttribute('data-lite');else root.setAttribute('data-lite','');
   const vp=document.querySelector('meta[name=viewport]'),vz=S.appMode?'0.85':'1';
   if(vp&&window._vz!==vz){window._vz=vz;vp.setAttribute('content','width=device-width, initial-scale='+vz+(S.appMode?', minimum-scale='+vz:'')+', maximum-scale='+vz+', user-scalable=no, viewport-fit=cover')}
   const bg=document.getElementById('bgx');
@@ -2380,6 +2383,12 @@ function settings(){
   const pr=h('div','sl pvc','Halo, apa kabar? 😀❤️👍🔥');pv0.append(pr);
   const look=section('Tampilan');
   seg(look,'Tema',[['auto','Otomatis'],['light','Terang'],['dark','Gelap']],()=>S.theme,k=>{S.theme=k});
+  seg(look,'Gaya',[['glass','Liquid glass'],['neo','Neo brutalism']],()=>S.style==='neo'?'neo':'glass',k=>{S.style=k;if(k==='glass')S.glass=true});
+  {const r=h('div','sl col'),w=h('div','swz'),pk=h('input');
+    const set=c=>{S.accent=c;save();applySettings();[...w.children].forEach(x=>x.classList.toggle('on',x.dataset.c===c))};
+    ['','#2481ff','#8b5cf6','#ec4899','#ef4444','#f97316','#14b8a6'].forEach(c=>{const b=h('button',(S.accent||'')===c?'on':'');b.dataset.c=c;b.style.background=c||'#21c063';b.setAttribute('aria-label',c||'Hijau bawaan');b.onclick=()=>set(c);w.append(b)});
+    pk.type='color';pk.value=S.accent||'#21c063';pk.setAttribute('aria-label','Warna sendiri');pk.oninput=()=>set(pk.value);w.append(pk);
+    r.append(h('div','lb','Warna tema'),w);look.append(r);}
   toggle(look,'Efek kaca (blur)','Lebih indah, tapi lebih berat di HP lama',()=>S.glass,v=>{S.glass=v});
   toggle(look,'Ingat layar penuh','Hanya tombol layar penuh yang menutupnya; ketuk layar sekali untuk memulihkan',()=>S.fsAuto!==false,v=>{S.fsAuto=v});
   toggle(look,'Kunci tombol kembali','Tombol kembali HP tidak menutup aplikasi (saat layar penuh atau terpasang)',()=>S.lockBack!==false,v=>{S.lockBack=v;if(v)armBack()});
@@ -2518,6 +2527,13 @@ function backAction(){
 window.addEventListener('popstate',()=>{if(!lockOn())return;armBack();backAction()});
 if(lockOn())armBack();
 /* ===== Profil orang dan info grup ===== */
+function groupPage(o,box,id){
+  const i=chatInfo(id),g=id==='general'?null:myG[id.slice(2)];
+  const bk=h('button','pfb');bk.append(ico('back'));bk.onclick=()=>o.remove();
+  const tr=h('div','pftr'),b=h('button','pft');b.append(ico('chat'),h('span',null,'Pesan'));b.onclick=()=>{o.remove();tab='chats';openChatId(id)};tr.append(b);
+  o.append(profHero({name:i.name,photo:i.photo,color:'#128c7e',about:g?(g.members||[]).length+' anggota':'Semua pengguna ada di sini'},false),bk,tr,box,h('div','pfsp'));
+  document.body.append(o);
+}
 function openInfo(id){
   if(id==='general'){showGeneral();return}
   if(id.startsWith('g:'))showGroup(id.slice(2));else showProfile(id.split('|').find(x=>x!==uid));
@@ -2585,9 +2601,9 @@ function showProfile(id){
   document.body.append(o);
 }
 function showGeneral(){
-  const o=h('div','sheet'),box=h('div','sc ctr'),info=chatInfo('general'),av=avatar(info),adm=isOwnerMe();
+  const o=h('div','pfp'),box=h('div','gpbox'),info=chatInfo('general'),av=avatar(info),adm=isOwnerMe();
   av.classList.add('big');if(safePhoto(info.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(info.photo)}
-  box.append(av,h('h2',null,info.name),h('div','tm','Semua pengguna ada di sini'));
+  
   if(adm){
     const fi=h('input'),pick=h('button','mini','Ganti foto grup'),nm=h('input','fld'),sv=h('button','mini ghost','Simpan nama');
     fi.type='file';fi.accept='image/*';fi.hidden=true;nm.value=info.name;nm.maxLength=30;
@@ -2597,13 +2613,13 @@ function showGeneral(){
     sv.onclick=async()=>{const n=nm.value.trim();if(n.length<2)return;sv.disabled=true;try{await save({name:n})}catch(e){sv.textContent='Gagal: '+(e.code||'error');sv.disabled=false}};
     box.append(pick,fi,nm,sv);
   }else box.append(h('div','tm','Hanya akun OWNER yang bisa mengganti nama & foto grup. Akunmu bukan owner.'));
-  o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
+  groupPage(o,box,'general');
 }
 function showGroup(gid){
   const g=myG[gid];if(!g){toast('Grup tidak ditemukan');return}
-  const o=h('div','sheet'),box=h('div','sc ctr'),isOwn=g.owner===uid,gad=g.admins||[],admin=isOwn||gad.includes(uid),av=avatar(chatInfo('g:'+gid));
+  const o=h('div','pfp'),box=h('div','gpbox'),isOwn=g.owner===uid,gad=g.admins||[],admin=isOwn||gad.includes(uid),av=avatar(chatInfo('g:'+gid));
   av.classList.add('big');if(safePhoto(g.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(g.photo)}
-  box.append(av,h('h2',null,g.name),h('div','tm',(g.members||[]).length+' anggota'));
+  
   if(admin){
     const fi=h('input'),pick=h('button','mini','Ganti foto grup'),nm=h('input','fld'),sv=h('button','mini ghost','Simpan nama');
     fi.type='file';fi.accept='image/*';fi.hidden=true;nm.value=g.name;nm.maxLength=30;
@@ -2627,7 +2643,7 @@ function showGroup(gid){
     const r=rowEl(u,id===uid?'Kamu':(u.about||''),'',0,go);
     if(id===g.owner)r.append(h('span','adm','Pemilik'));else if(isA)r.append(h('span','adm','Admin'));list.append(r);
   });
-  box.append(list);o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
+  box.append(list);groupPage(o,box,'g:'+gid);
 }
 /* ===== Cerita (story) ala Facebook ===== */
 let stories=[],sErr='',seenS={},svTimer=null;
