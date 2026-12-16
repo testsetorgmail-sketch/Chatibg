@@ -905,3 +905,6 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 :root[data-lite] .rzb .cp .rzi .em,:root[data-lite] .rzb .cp .rzi .cm{background:none}
 .rzb .cp>.mc{background:linear-gradient(135deg,#3bf08a,#12b886);color:#fff;box-shadow:0 10px 22px rgba(33,192,99,.45),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 12px -6px rgba(255,255,255,.35)}
 .cp button[hidden]{display:none!important}
+/* mode hemat (tanpa kaca): baris header tetap transparan, mikrofon tetap hijau */
+:root[data-lite] .ch.rzf{background:none;box-shadow:none}
+:root[data-lite] .rzb .cp>.mc{background:linear-gradient(135deg,#3bf08a,#12b886)}
