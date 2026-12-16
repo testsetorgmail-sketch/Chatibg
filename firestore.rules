@@ -10,6 +10,7 @@ service cloud.firestore {
     function nowMs() { return request.time.toMillis(); }
     function prices() {
       return {'fr1': 15000, 'fr2': 20000, 'fr3': 30000,
+              'fr4': 5000, 'fr5': 45000, 'fr6': 65000, 'fr7': 100000,
               'nx1': 10000, 'nx2': 15000, 'nx3': 25000,
               'ttl': 25000, 'sp1': 12000, 'sp2': 12000};
     }
