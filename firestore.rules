@@ -218,7 +218,7 @@ service cloud.firestore {
     // Isi koin: dibuat pembeli, diputuskan owner/admin (tidak boleh permintaan sendiri).
     match /topups/{id} {
       allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isCoinApprover());
-      allow create: if request.auth != null
+      allow create: if request.auth != null && !isBanned()
         && request.resource.data.keys().hasOnly(['uid', 'coins', 'price', 'method', 'proof', 'status', 'ts'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
@@ -261,7 +261,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned', 'banReason', 'bannedAt'])
         && request.resource.data.banned == true
         && resource.data.get('banned', false) == false
-        && request.resource.data.banReason in ['Otomatis: kata kasar', 'Otomatis: spam']
+        && request.resource.data.banReason in ['Otomatis: kata kasar', 'Otomatis: spam', 'Otomatis: link phishing']
         && request.resource.data.bannedAt is number;
       // Tambah koin hanya bersamaan dengan ACC satu permintaan yang masih menunggu.
       allow update: if request.auth != null && (uid != request.auth.uid || isApprover()) && isCoinApprover()
@@ -299,7 +299,7 @@ service cloud.firestore {
         && !('banned' in request.resource.data)
         && !('banReason' in request.resource.data)
         && !('bannedAt' in request.resource.data);
-      allow update: if request.auth != null && request.auth.uid == uid
+      allow update: if request.auth != null && request.auth.uid == uid && !isBanned()
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 25
         && (!('photo' in request.resource.data)
@@ -334,14 +334,14 @@ service cloud.firestore {
     }
     match /typing/{id} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == id
+      allow write: if request.auth != null && !isBanned() && request.auth.uid == id
         && request.resource.data.chat is string
         && request.resource.data.chat.size() <= 200
         && request.resource.data.typing is bool;
     }
     match /channels/{id} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && !isBanned()
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
@@ -351,7 +351,7 @@ service cloud.firestore {
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000))
         && request.resource.data.fc == 1;
-      allow update: if request.auth != null
+      allow update: if request.auth != null && !isBanned()
         && ((resource.data.owner == request.auth.uid
              && request.resource.data.owner == resource.data.owner
              && request.resource.data.name is string
@@ -389,7 +389,7 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
       match /posts/{pid} {
         allow read: if request.auth != null;
-        allow create: if request.auth != null
+        allow create: if request.auth != null && !isBanned()
           && (get(/databases/$(database)/documents/channels/$(id)).data.owner == request.auth.uid
               || request.auth.uid in get(/databases/$(database)/documents/channels/$(id)).data.get('admins', []))
           && request.resource.data.from == request.auth.uid
@@ -403,7 +403,7 @@ service cloud.firestore {
       }
       match /members/{mid} {
         allow read: if request.auth != null;
-        allow create, update: if request.auth != null
+        allow create, update: if request.auth != null && !isBanned()
           && mid == request.auth.uid
           && request.resource.data.uid == request.auth.uid;
         allow delete: if request.auth != null
@@ -413,26 +413,26 @@ service cloud.firestore {
     }
     match /contacts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid
+      allow write: if request.auth != null && !isBanned() && request.auth.uid == uid
         && request.resource.data.list is list
         && request.resource.data.list.size() <= 500;
     }
     match /calls/{id} {
       allow read: if request.auth != null
         && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
-      allow create: if request.auth != null && request.resource.data.from == request.auth.uid;
-      allow update: if request.auth != null
+      allow create: if request.auth != null && !isBanned() && request.resource.data.from == request.auth.uid;
+      allow update: if request.auth != null && !isBanned()
         && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
     match /groups/{gid} {
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && !isBanned()
         && request.resource.data.owner == request.auth.uid
         && request.auth.uid in request.resource.data.members
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 30
         && request.resource.data.members.size() <= 100;
-      allow update: if request.auth != null
+      allow update: if request.auth != null && !isBanned()
         && ((resource.data.owner == request.auth.uid
              && (!('photo' in request.resource.data) || request.resource.data.photo.size() < 80000)
              && grpExtraOk())
@@ -453,7 +453,7 @@ service cloud.firestore {
     }
     match /stories/{id} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && !isBanned()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.exp is number
         && request.resource.data.type in ['image', 'text', 'video']
@@ -513,6 +513,9 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 1000
         && (isStaffUser(request.auth.uid)
             || !request.resource.data.text.lower().matches('.*(kontol|ngentot|memek|jancok|jancuk|bangsat|goblok|bajingan).*'))
+        // Link phishing terang-terangan: host berupa alamat IP, atau domain punycode (xn--).
+        && (isStaffUser(request.auth.uid)
+            || !request.resource.data.text.lower().matches('.*(https?://[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}|://[^ /]*xn--).*'))
         && (!('once' in request.resource.data)
             || (request.resource.data.once == true
                 && request.resource.data.type in ['image', 'video']))
@@ -532,7 +535,7 @@ service cloud.firestore {
     match /promos/{code} {
       allow get: if request.auth != null;
       allow list: if false;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && !isBanned()
         && code.matches('PROMO-[A-Z0-9]{4}-[A-Z0-9]{4}')
         && request.resource.data.keys().hasOnly(['by', 'pct', 'usedBy', 'ts'])
         && request.resource.data.by == request.auth.uid
@@ -540,7 +543,7 @@ service cloud.firestore {
         && request.resource.data.usedBy == ''
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('promoCode', '') == code
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('promoCode', '') != code;
-      allow update: if request.auth != null
+      allow update: if request.auth != null && !isBanned()
         && resource.data.get('usedBy', '') == ''
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
         && request.resource.data.usedBy == request.auth.uid
@@ -567,7 +570,7 @@ service cloud.firestore {
     }
     match /stickers/{id} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && !isBanned()
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner'
         && request.resource.data.by == request.auth.uid
         && request.resource.data.url is string
@@ -579,7 +582,7 @@ service cloud.firestore {
     }
     match /chatx/{id} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow write: if request.auth != null && !isBanned()
         && (!('pin' in request.resource.data)
             || (request.resource.data.pin.text is string && request.resource.data.pin.text.size() <= 120))
         && (!('ttl' in request.resource.data)
