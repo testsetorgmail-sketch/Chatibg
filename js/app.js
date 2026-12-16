@@ -1169,10 +1169,14 @@ async function unban(id){
   await db.doc('users/'+id).update({banned:false,banReason:''});
 }
 function banGate(){
-  const old=document.getElementById('bangate');
-  if(!me||!me.banned){if(old){if(old._stop)old._stop();old.remove();document.body.style.overflow=''}return}
-  if(old){const r=old.querySelector('.bgr');if(r)r.textContent=me.banReason?'Alasan: '+me.banReason:'';return}
-  const o=h('div','bangate lgx'),box=h('div','bgc lgx'),ic=h('div','bgi'),ttl=h('h2',null,'Akunmu di-ban'),rs=h('div','bgr',me.banReason?'Alasan: '+me.banReason:''),
+  const old=document.getElementById('bangate'),ap=document.getElementById('app');
+  if(me&&me.banned)localBan='';
+  const reasonNow=(me&&me.banned&&me.banReason)||localBan||'';
+  if(!(me&&me.banned)&&!localBan){if(old){if(old._stop)old._stop();old.remove();document.body.style.overflow=''}if(ap)ap.inert=false;return}
+  if(ap)ap.inert=true;
+  document.querySelectorAll('.sheet,.pfp,.ctx,.ctxbg,.ctxg,.cmenu').forEach(e=>{if(e.id!=='bangate')e.remove()});
+  if(old){const r=old.querySelector('.bgr');if(r)r.textContent=reasonNow?'Alasan: '+reasonNow:'';return}
+  const o=h('div','bangate lgx'),box=h('div','bgc lgx'),ic=h('div','bgi'),ttl=h('h2',null,'Akunmu di-ban'),rs=h('div','bgr',reasonNow?'Alasan: '+reasonNow:''),
     info=h('div','tm','Merasa keliru? Ajukan tinjauan: tulis alasan dan lampirkan foto bukti. Hanya Owner yang bisa menyetujui.'),
     why=h('textarea','fld'),fi=h('input'),pick=h('button','cdrop','Ketuk untuk melampirkan foto bukti'),prev=h('img'),send=h('button','btn','Kirim tinjauan'),err=h('div','err'),hist=h('div','chs'),form=h('div','bgf');
   o.id='bangate';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.style.overflow='hidden';
@@ -1975,7 +1979,8 @@ function addContact(){
 
 /* ===== Ban otomatis: kata kasar dan spam =====
    Owner dan staf dikecualikan. Akun yang kena ban bisa mengajukan tinjauan (diputuskan Owner). Alasan harus sama dengan aturan di firestore.rules. */
-const AUTO_BAN_BAD='Otomatis: kata kasar',AUTO_BAN_SPAM='Otomatis: spam';
+const AUTO_BAN_BAD='Otomatis: kata kasar',AUTO_BAN_SPAM='Otomatis: spam',AUTO_BAN_PHISH='Otomatis: link phishing';
+let localBan='',phishN=0;
 const BAD_LONG=['kontol','ngentot','memek','jancok','jancuk','bangsat','goblok','bajingan','pepek','kimak','ngewe'];
 const BAD_SHORT=['anjing','babi','monyet','tolol','asu'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','@':'a','$':'s','!':'i'};
@@ -1985,6 +1990,44 @@ function badWordIn(text){
   raw.forEach(w=>{if(w.length===1)buf+=w;else{if(buf){tok.push(buf);buf=''}tok.push(w)}});if(buf)tok.push(buf);
   const col=w=>w.replace(/(.)\1+/g,'$1'),L=BAD_LONG.map(col),S=BAD_SHORT.map(col);
   return tok.some(w=>{const c=col(w);return L.some(b=>c.includes(b))||S.includes(c)});
+}
+
+/* ===== Deteksi link phishing (saat mengirim pesan) =====
+   Skor per link: alamat IP, punycode, '@' di alamat, pemendek link, kata pancingan (gratis, klaim, dll), alamat janggal, dan meniru merek (mis. dana-gratis.xyz). TLD murahan (.xyz, .top, dll) hanya bobot kecil: aman sendirian, baru ikut memblokir bila ada iming-iming gratis atau alamat janggal. Skor >= 3 = diblokir. 3x percobaan = ban otomatis. */
+const PH_TLD=['xyz','top','tk','ml','ga','cf','gq','click','icu','buzz','cyou','vip','club','ws','cc','site','online','live','monster','rest','fit','sbs','cfd'];
+const PH_SHORT=['bit.ly','tinyurl.com','cutt.ly','is.gd','rb.gy','shorturl.at','ow.ly','tiny.cc','bit.do','rebrand.ly','t.ly','s.id','l.wl.co','shorte.st'];
+const PH_LURE=['login','signin','verif','verify','verifikasi','klaim','claim','hadiah','gratis','free','giveaway','undian','bonus','diamond','freefire','mlbb','voucher','apk','mod','premium','unlock','password','otp','suspend','blokir','bantuan','pulsa','saldo','kaget'];
+const PH_BRAND={dana:['dana.id'],gopay:['gopay.co.id','gojek.com'],ovo:['ovo.id'],bca:['bca.co.id','klikbca.com'],bri:['bri.co.id'],bni:['bni.co.id'],mandiri:['bankmandiri.co.id','livin.co.id'],shopee:['shopee.co.id','shopee.com'],tokopedia:['tokopedia.com'],instagram:['instagram.com'],facebook:['facebook.com','fb.com'],whatsapp:['whatsapp.com','wa.me'],tiktok:['tiktok.com'],google:['google.com','google.co.id','goo.gl'],telegram:['telegram.org','t.me'],roblox:['roblox.com'],garena:['garena.com'],netflix:['netflix.com'],paypal:['paypal.com'],apple:['apple.com'],microsoft:['microsoft.com']};
+function phishScore(text){
+  const t=String(text),re=/(?:https?:\/\/|www\.)[^\s]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|id|co|io|me|app|info|biz|to|ly|gl|[a-z]{2,10})\b(?:\/[^\s]*)?/gi;
+  const found=t.match(re)||[];let best=0,why='';
+  const textLure=/(gratis|hadiah|klaim|diamond|giveaway|undian|bonus|voucher|login|verifikasi)/i.test(t);
+  found.forEach(u=>{
+    let host=u.toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'');
+    const authority=host.split('/')[0],hasAt=authority.includes('@');
+    host=authority.split('@').pop().split(':')[0].replace(/[.,!?)]+$/,'');
+    if(!host.includes('.')||/\.(js|css|png|jpg|jpeg|gif|mp3|mp4|txt|pdf|html)$/.test(host)&&!/^https?:/i.test(u))return;
+    let sc=0,rs=[];
+    const add=(n,r)=>{sc+=n;rs.push([n,r])};
+    if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host))add(3,'alamat IP');
+    if(host.includes('xn--'))add(3,'domain menyamar');
+    if(hasAt)add(3,'alamat menipu');
+    const tld=host.split('.').pop();
+    if(PH_TLD.includes(tld))add(1,'domain murahan');
+    if(PH_SHORT.includes(host))add(2,'link dipendekkan');
+    const full=u.toLowerCase();
+    if(PH_LURE.some(w=>full.includes(w)))add(2,'kata pancingan');
+    const norm=host.replace(/[013457@$]/g,c=>LEET[c]||c),parts=norm.split(/[.-]+/);
+    Object.keys(PH_BRAND).forEach(b=>{
+      const official=PH_BRAND[b].some(d=>host===d||host.endsWith('.'+d));
+      const hit=b.length>=5?parts.some(x=>x.includes(b)):parts.includes(b);
+      if(hit&&!official)add(3,'meniru '+b);
+    });
+    if((host.match(/-/g)||[]).length>=3||host.split('.').length>=5||/\d{4,}/.test(host)||host.split('.').some(x=>x.length>24))add(2,'alamat janggal');
+    if(sc&&textLure)add(1,'ajakan klaim');
+    if(sc>best){best=sc;why=rs.slice().sort((x,y)=>y[0]-x[0])[0][1]}
+  });
+  return{bad:best>=3,score:best,why};
 }
 const spamLog=[];
 function spamHit(text){
@@ -1997,11 +2040,18 @@ function spamHit(text){
 async function autoBan(reason){
   toast('Akunmu di-ban otomatis ('+reason.replace('Otomatis: ','')+')');
   try{await db.doc('users/'+uid).update({banned:true,banReason:reason,bannedAt:Date.now()})}
-  catch(e){toast('Gagal memproses ban: '+(e.code||e.message))}
+  catch(e){localBan=reason;banGate();toast('Ban belum tersimpan di server ('+(e.code||e.message)+'). Deploy firestore.rules terbaru.')}
 }
 /* true = pesan ditahan karena akun kena ban otomatis */
 function autoMod(text){
   if(!me||me.banned||isOwnerMe()||isStaff(me))return false;
+  const ph=phishScore(text);
+  if(ph.bad){
+    phishN++;
+    if(phishN>=3){autoBan(AUTO_BAN_PHISH);return true}
+    toast('Link mencurigakan diblokir ('+ph.why+'). Peringatan '+phishN+'/3, lanjut kirim link phishing = ban');
+    return true;
+  }
   const r=badWordIn(text)?AUTO_BAN_BAD:spamHit(text)?AUTO_BAN_SPAM:'';
   if(!r)return false;autoBan(r);return true;
 }
