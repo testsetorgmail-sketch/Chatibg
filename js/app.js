@@ -55,13 +55,15 @@ function sealSvg(k,sz){
 function badgeText(k){return k==='owner'?'Verified':'VIP'}
 function badgeHtml(k){return sealSvg(k==='owner'?'owner':'vip',22)+'<span>'+badgeText(k)+'</span>'}
 function setVipb(el,k){el.className='vipb vb'+(k==='owner'?' ow2':'');el.innerHTML=badgeHtml(k)}
+const isAdm=u=>!!(u&&u.role==='admin');
 function vipTag(u){
+  if(isAdm(u)){const a=h('span','vipm');a.innerHTML='<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true"><path fill="#2481ff" d="M12 1 3 4.5V11c0 5.6 3.8 10.3 9 12 5.2-1.7 9-6.4 9-12V4.5Z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m8 12 3 3 5-6"/></svg>';a.style.cssText='margin-left:5px;display:inline-flex;vertical-align:middle;flex:none';a.title='Admin';a.setAttribute('aria-label','Admin');return a}
   const k=badgeOf(u),b=h('span','vipm');
   b.innerHTML=sealSvg(k,'1.15em');
   b.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none;font-size:inherit;filter:drop-shadow(0 1px 4px '+(k==='owner'?'rgba(122,44,240,.5)':'rgba(10,98,255,.5)')+')';
   b.title=k==='owner'?'Verified':'VIP';b.setAttribute('aria-label',b.title);return b;
 }
-function nameEl(u,cls,noTitle){const e=h('div',cls||'nm',u.name);applyFx(e,u);if(badgeOf(u))e.append(vipTag(u));if(!noTitle){const t=titleTag(u);if(t)e.append(t)}return e}
+function nameEl(u,cls,noTitle){const e=h('div',cls||'nm',u.name);applyFx(e,u);if(badgeOf(u)||isAdm(u))e.append(vipTag(u));if(!noTitle){const t=titleTag(u);if(t)e.append(t)}return e}
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 function typSend(on){
   if(lite||!db||!openChat)return;
@@ -1749,7 +1751,7 @@ function zoom(u){
 }
 function bubble(m,info){
   const mine=m.from===uid,b=h('div','b'+(mine?' me':'')+(m.type&&!['poll','loc','contact','sticker','chinv'].includes(m.type)?' md':'')+(m.type==='sticker'?' stk':'')+(m.once?' once':'')+(Array.isArray(m.mentions)&&m.mentions.includes(uid)?' mtd':''));
-  if(info.group&&!mine){const s=h('div','sn',(users[m.from]||{}).name||'Pengguna');applyFx(s,users[m.from]);if(badgeOf(users[m.from]))s.append(vipTag(users[m.from]));{const tt=titleTag(users[m.from]);if(tt)s.append(tt)}s.style.color=(users[m.from]||{}).color||COLORS[0];s.style.cursor='pointer';s.onclick=()=>showProfile(m.from);b.append(s)}
+  if(info.group&&!mine){const s=h('div','sn',(users[m.from]||{}).name||'Pengguna');applyFx(s,users[m.from]);if(badgeOf(users[m.from])||isAdm(users[m.from]))s.append(vipTag(users[m.from]));{const tt=titleTag(users[m.from]);if(tt)s.append(tt)}s.style.color=(users[m.from]||{}).color||COLORS[0];s.style.cursor='pointer';s.onclick=()=>showProfile(m.from);b.append(s)}
   if(m.del){b.append(h('div','dl','🚫 Pesan ini telah dihapus'),h('small',null,tf(m.ts)));b.dataset.id=m.id||'';return b}
   if(m.fwd)b.append(h('div','fw','↪ Diteruskan'));
   if(m.reply&&typeof m.reply.text==='string'){const q=h('div','qt');q.append(h('div','qn',m.reply.from===uid?'Kamu':((users[m.reply.from]||{}).name||'Pengguna')),h('div','qx',m.reply.text.slice(0,100)));b.append(q)}
@@ -2550,7 +2552,7 @@ function profHero(u,isMe){
   else if(ph){const im=h('div','pfi');im.style.backgroundImage='url("'+u.photo+'")';cv.append(im)}
   av.classList.add('big');if(ph){av.style.cursor='zoom-in';av.onclick=()=>zoom(u.photo)}
   rg.append(av);applyFx(n1,u);nm.append(n1);
-  if(badgeOf(u))nm.append(vipTag(u));
+  if(badgeOf(u)||isAdm(u))nm.append(vipTag(u));
   {const tt=titleTag(u);if(tt)nm.append(tt)}
   w.append(cv,rg,nm);
   if(isMe){const eb=h('button','pfe');eb.append(ico('camera'),h('span',null,'Ganti sampul'));eb.onclick=coverMenu;w.append(eb)}
@@ -2619,11 +2621,12 @@ function showGeneral(){
     box.append(pick,fi,nm,sv);
   }else box.append(h('div','tm','Hanya akun OWNER yang bisa mengganti nama & foto grup. Akunmu bukan owner.'));
   {const all=Object.assign({},users);if(me)all[uid]=me;
-    const rank=id=>({owner:0,vip:1,'':2})[badgeOf(all[id])];
+    const kind=u=>badgeOf(u)==='owner'?'owner':isAdm(u)?'admin':badgeOf(u);
+    const rank=id=>({owner:0,admin:1,vip:2,'':3})[kind(all[id])];
     const ids=Object.keys(all).filter(id=>all[id]&&all[id].name).sort((x,y)=>rank(x)-rank(y)||all[x].name.localeCompare(all[y].name));
     const list=h('div','res');list.append(h('div','tm','Anggota ('+ids.length+')'));
-    ids.forEach(id=>{const u=all[id],k=badgeOf(u),r=rowEl(u,id===uid?'Kamu':(u.about||''),'',0,()=>{o.remove();showProfile(id)});
-      r.append(h('span','role '+(k||'user'),k==='owner'?'Owner':k==='vip'?'VIP':'Pengguna'));list.append(r)});
+    ids.forEach(id=>{const u=all[id],k=kind(u),r=rowEl(u,id===uid?'Kamu':(u.about||''),'',0,()=>{o.remove();showProfile(id)});
+      r.append(h('span','role '+(k||'user'),k==='owner'?'Owner':k==='admin'?'🛡️ Admin':k==='vip'?'VIP':'Pengguna'));list.append(r)});
     box.append(list);}
   groupPage(o,box,'general');
 }
