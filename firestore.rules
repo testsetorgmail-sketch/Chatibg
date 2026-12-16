@@ -134,6 +134,12 @@ service cloud.firestore {
         && rid.matches('[0-9]{8}')
         && request.resource.data.uid == request.auth.uid;
     }
+    // Admin aktif: role 'admin' dan belum lewat adminUntil (tanpa adminUntil = permanen).
+    function isAdminNow() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin'
+          && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminUntil', 0) == 0
+              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminUntil', 0) > request.time.toMillis());
+    }
     match /users/{uid} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -145,6 +151,7 @@ service cloud.firestore {
             || (request.resource.data.cover is string && request.resource.data.cover.size() < 110000))
         && !('vip' in request.resource.data)
         && !('role' in request.resource.data)
+        && !('adminUntil' in request.resource.data)
         && !('rc' in request.resource.data)
         && !('rid' in request.resource.data)
         && !('vipUntil' in request.resource.data)
@@ -167,6 +174,7 @@ service cloud.firestore {
         && coinsOk()
         && equipOk()
         && ridOk()
+        && request.resource.data.get('adminUntil', 0) == resource.data.get('adminUntil', 0)
         && (request.resource.data.get('vip', false) == resource.data.get('vip', false)
             || (request.resource.data.vip == true
                 && resource.data.get('vip', false) == false
@@ -342,8 +350,11 @@ service cloud.firestore {
           || (resource.data.from == request.auth.uid
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['del', 'text', 'url', 'name', 'size', 'dur', 'poll', 'votes', 'lat', 'lng', 'cuid', 'cname', 'reply', 'mentions'])
               && request.resource.data.del == true)
+          // Grup Umum: owner boleh menghapus semua pesan; admin juga, kecuali pesan owner.
           || (resource.data.chat == 'general'
-              && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner'
+              && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner'
+                  || (isAdminNow()
+                      && get(/databases/$(database)/documents/users/$(resource.data.from)).data.get('role', '') != 'owner'))
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['del', 'text', 'url', 'name', 'size', 'dur', 'poll', 'votes', 'lat', 'lng', 'cuid', 'cname', 'reply', 'mentions'])
               && request.resource.data.del == true)
           || (resource.data.get('type', '') == 'poll'
@@ -398,6 +409,15 @@ service cloud.firestore {
             || (request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30))
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000));
+    }
+    // Pengumuman Grup Umum: hanya admin dan owner yang boleh menulis.
+    match /appcfg/announce {
+      allow write: if request.auth != null
+        && (isAdminNow()
+            || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner')
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 200;
     }
     match /stickers/{id} {
       allow read: if request.auth != null;
