@@ -141,9 +141,50 @@ service cloud.firestore {
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminUntil', 0) > request.time.toMillis());
     }
     function isApprover() {
-      // Admin berbayar (punya adminUntil) tidak boleh ACC koin.
-      return (isAdminNow() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminUntil', 0) == 0)
-          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner';
+      // ACC kick khusus owner.
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner';
+    }
+    // ACC koin: owner dan Admin Pro aktif.
+    function isCoinApprover() { return isApprover() || isProNow(); }
+    function userData(id) { return get(/databases/$(database)/documents/users/$(id)).data; }
+    // Admin Pro aktif: hanya boleh pengumuman dan mengajukan kick.
+    function isProNow() {
+      return userData(request.auth.uid).get('role', '') == 'adminpro'
+          && (userData(request.auth.uid).get('adminUntil', 0) == 0
+              || userData(request.auth.uid).get('adminUntil', 0) > request.time.toMillis());
+    }
+    // Owner, admin, dan Admin Pro yang masih aktif tidak bisa dikick.
+    function isStaffUser(id) {
+      return userData(id).get('role', '') == 'owner'
+          || (userData(id).get('role', '') in ['admin', 'adminpro']
+              && (userData(id).get('adminUntil', 0) == 0 || userData(id).get('adminUntil', 0) > request.time.toMillis()));
+    }
+    function isKicked() { return userData(request.auth.uid).get('kicked', false) == true; }
+    function kickPath(id) { return /databases/$(database)/documents/kicks/$(id); }
+    // Kick: diajukan Admin Pro dengan bukti, diputuskan owner.
+    match /kicks/{id} {
+      allow read: if request.auth != null
+        && (isApprover() || (isProNow() && resource.data.by == request.auth.uid));
+      allow create: if request.auth != null && isProNow()
+        && request.resource.data.keys().hasOnly(['target', 'by', 'reason', 'proof', 'status', 'ts'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.target is string
+        && request.resource.data.target != request.auth.uid
+        && !isStaffUser(request.resource.data.target)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 3 && request.resource.data.reason.size() <= 200
+        && request.resource.data.proof is string && request.resource.data.proof.size() < 400000
+        && request.resource.data.proof.matches('data:image/.*')
+        && request.resource.data.ts is number;
+      allow update: if request.auth != null && isApprover()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'at'])
+        && request.resource.data.decidedBy == request.auth.uid
+        && ((resource.data.status == 'pending' && request.resource.data.status == 'rejected')
+            || (resource.data.status == 'pending' && request.resource.data.status == 'approved'
+                && getAfter(/databases/$(database)/documents/users/$(resource.data.target)).data.get('kicked', false) == true)
+            || (resource.data.status == 'approved' && request.resource.data.status == 'restored'
+                && getAfter(/databases/$(database)/documents/users/$(resource.data.target)).data.get('kicked', false) == false));
     }
     function topupPath(id) { return /databases/$(database)/documents/topups/$(id); }
     // Daftar harga: sama dengan RC_PACKS di app.js.
@@ -154,7 +195,7 @@ service cloud.firestore {
     }
     // Isi koin: dibuat pembeli, diputuskan owner/admin (tidak boleh permintaan sendiri).
     match /topups/{id} {
-      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isApprover());
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isCoinApprover());
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['uid', 'coins', 'price', 'method', 'proof', 'status', 'ts'])
         && request.resource.data.uid == request.auth.uid
@@ -166,7 +207,7 @@ service cloud.firestore {
         && request.resource.data.proof is string && request.resource.data.proof.size() < 400000
         && request.resource.data.proof.matches('data:image/.*')
         && request.resource.data.ts is number;
-      allow update: if request.auth != null && isApprover()
+      allow update: if request.auth != null && isCoinApprover()
         && resource.data.uid != request.auth.uid
         && resource.data.status == 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'by', 'at'])
@@ -176,8 +217,19 @@ service cloud.firestore {
                 && getAfter(/databases/$(database)/documents/users/$(resource.data.uid)).data.get('lastTopup', '') == id));
     }
     match /users/{uid} {
-      // Tambah koin hanya bersamaan dengan ACC satu permintaan yang masih menunggu.
+      // Kick / pulihkan: hanya owner, dan harus bersamaan dengan keputusan pada pengajuan kick.
       allow update: if request.auth != null && uid != request.auth.uid && isApprover()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kicked', 'lastKick'])
+        && request.resource.data.lastKick is string
+        && get(kickPath(request.resource.data.lastKick)).data.target == uid
+        && ((request.resource.data.kicked == true
+             && get(kickPath(request.resource.data.lastKick)).data.status == 'pending'
+             && getAfter(kickPath(request.resource.data.lastKick)).data.status == 'approved')
+            || (request.resource.data.kicked == false
+             && get(kickPath(request.resource.data.lastKick)).data.status == 'approved'
+             && getAfter(kickPath(request.resource.data.lastKick)).data.status == 'restored'));
+      // Tambah koin hanya bersamaan dengan ACC satu permintaan yang masih menunggu.
+      allow update: if request.auth != null && uid != request.auth.uid && isCoinApprover()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rc', 'lastTopup'])
         && request.resource.data.lastTopup is string
         && get(topupPath(request.resource.data.lastTopup)).data.uid == uid
@@ -206,7 +258,9 @@ service cloud.firestore {
         && !('ci' in request.resource.data)
         && !('cis' in request.resource.data)
         && !('promoCode' in request.resource.data)
-        && !('promoUse' in request.resource.data);
+        && !('promoUse' in request.resource.data)
+        && !('kicked' in request.resource.data)
+        && !('lastKick' in request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 25
@@ -218,6 +272,8 @@ service cloud.firestore {
         && equipOk()
         && ridOk()
         && request.resource.data.get('adminUntil', 0) == resource.data.get('adminUntil', 0)
+        && request.resource.data.get('kicked', false) == resource.data.get('kicked', false)
+        && request.resource.data.get('lastKick', '') == resource.data.get('lastKick', '')
         && (request.resource.data.get('vip', false) == resource.data.get('vip', false)
             || (request.resource.data.vip == true
                 && resource.data.get('vip', false) == false
@@ -370,6 +426,7 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow delete: if request.auth != null && resource.data.from == request.auth.uid;
       allow update: if request.auth != null
+        && (resource.data.chat != 'general' || !isKicked())
         && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
             && request.resource.data.reactions is map)
@@ -408,6 +465,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.from == request.auth.uid
         && grpMsgOk()
+        && (request.resource.data.chat != 'general' || !isKicked())
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1000
         && (!('once' in request.resource.data)
@@ -453,10 +511,10 @@ service cloud.firestore {
         && (!('photo' in request.resource.data)
             || (request.resource.data.photo is string && request.resource.data.photo.size() < 80000));
     }
-    // Pengumuman Grup Umum: hanya admin dan owner yang boleh menulis.
+    // Pengumuman Grup Umum: hanya admin, Admin Pro, dan owner yang boleh menulis.
     match /appcfg/announce {
       allow write: if request.auth != null
-        && (isAdminNow()
+        && (isAdminNow() || isProNow()
             || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner')
         && request.resource.data.by == request.auth.uid
         && request.resource.data.text is string
