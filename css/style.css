@@ -863,3 +863,45 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 .ptag s{font-size:12.5px;color:var(--tx2);opacity:.75}
 .ptag s+b{color:#2bb673}
 .tm.pok{color:#2bb673}
+
+/* ===== Layar obrolan: header dan kolom ketik melayang di atas pesan ===== */
+.rzt,.rzb{position:absolute;left:0;right:0;z-index:6;display:flex;flex-direction:column;pointer-events:none}
+.rzt{top:0}.rzb{bottom:0}
+.rzt>*,.rzb>*{pointer-events:auto}
+#ms.rzo{padding-top:calc(var(--rzt,66px) + 10px);padding-bottom:calc(var(--rzb,68px) + 8px)}
+.ch.rzf{margin:8px 10px 0;padding:0;gap:8px;background:none;border:0;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:center}
+.ch.rzf::before,.ch.rzf::after{display:none}
+.ch.rzf .ic{width:44px;height:44px}
+.ch.rzf>.nm{flex:1;font-weight:700;padding:0 6px}
+.rzp,.rza,.rzb .rzi{position:relative;isolation:isolate;border:0;
+  background:linear-gradient(150deg,var(--lg-tint2),transparent 60%),var(--lg-tint);
+  -webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+  box-shadow:var(--lg-sh),inset 0 1px 0 rgba(255,255,255,.30),inset 0 -10px 18px -12px var(--lg-glow)}
+.rzp::before,.rza::before,.rzb .rzi::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(120% 95% at 14% -18%,var(--lg-spec),transparent 56%),radial-gradient(90% 70% at 104% 124%,var(--lg-glow),transparent 62%)}
+.rzp::after,.rza::after,.rzb .rzi::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;z-index:-1;
+  background:linear-gradient(140deg,var(--lg-rim1),var(--lg-rim2) 30%,var(--lg-rim2) 64%,var(--lg-rim1));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+:root[data-lite] .rzp,:root[data-lite] .rza,:root[data-lite] .rzb .rzi{background:var(--lg-solid)}
+.rzp{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 14px 4px 4px;border-radius:999px}
+.rzp .av{width:36px;height:36px;font-size:16px;flex:none}
+.rza{display:flex;flex:none;align-items:center;height:44px;padding:0 3px;border-radius:999px}
+.ch.rzf .rza .ic{width:38px;height:44px;background:none;box-shadow:none;border:0;border-radius:999px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ch.rzf .rza .ic::before,.ch.rzf .rza .ic::after{display:none}
+:root[data-lite] .ch.rzf .rza .ic{background:none}
+/* pesan tersemat: kapsul kaca di bawah header */
+.rzt .pinb{margin:8px 12px 0;display:flex;flex-direction:column}
+.rzt .pinr{border-radius:999px;padding:10px 18px;font-size:14px;border:1px solid var(--gb);background:var(--lg-tint);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:var(--lg-sh)}
+.rzt .ttlr{align-self:center;margin-top:6px;padding:5px 14px;border-radius:99px;background:var(--lg-tint);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+/* kolom ketik: [+] [ kotak ketik | kamera | emoji ] [mic atau kirim] */
+.rzb .cp{align-items:center;gap:8px;padding:6px 12px 10px}
+.rzb .cp>.at,.rzb .cp>.mc,.rzb .cp>button{width:46px;height:46px}
+.rzb .cp .rzi{flex:1 1 0;min-width:0;display:flex;align-items:center;min-height:46px;padding-right:4px;border-radius:999px}
+.rzb .cp .rzi input{flex:1;min-width:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;padding:12px 6px 12px 18px}
+:root[data-lite] .rzb .cp .rzi input{background:none}
+.rzb .cp .rzi .em,.rzb .cp .rzi .cm{width:38px;height:38px;flex:none;border:0;background:none;box-shadow:none;border-radius:50%;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tx2)}
+.rzb .cp .rzi .em::before,.rzb .cp .rzi .em::after{display:none}
+:root[data-lite] .rzb .cp .rzi .em,:root[data-lite] .rzb .cp .rzi .cm{background:none}
+.rzb .cp>.mc{background:linear-gradient(135deg,#3bf08a,#12b886);color:#fff;box-shadow:0 10px 22px rgba(33,192,99,.45),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 12px -6px rgba(255,255,255,.35)}
+.cp button[hidden]{display:none!important}
