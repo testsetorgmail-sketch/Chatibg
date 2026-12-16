@@ -56,14 +56,18 @@ function badgeText(k){return k==='owner'?'Verified':'VIP'}
 function badgeHtml(k){return sealSvg(k==='owner'?'owner':'vip',22)+'<span>'+badgeText(k)+'</span>'}
 function setVipb(el,k){el.className='vipb vb'+(k==='owner'?' ow2':'');el.innerHTML=badgeHtml(k)}
 const isAdm=u=>!!(u&&u.role==='admin'&&(!u.adminUntil||u.adminUntil>Date.now()));
+/* Admin Pro: hanya pengumuman + mengajukan kick (diputuskan Owner). Aturan yang sama ada di firestore.rules. */
+const isPro=u=>!!(u&&u.role==='adminpro'&&(!u.adminUntil||u.adminUntil>Date.now()));
+const isStaff=u=>isAdm(u)||isPro(u);
 function vipTag(u){
+  if(isPro(u)){const a=h('span','vipm','Admin Pro');a.style.cssText='margin-left:5px;display:inline-block;vertical-align:middle;flex:none;padding:1px 6px;border-radius:6px;background:#7c3aed;color:#fff;font-size:10px;font-weight:800;line-height:1.5';a.title='Admin Pro';return a}
   if(isAdm(u)){const a=h('span','vipm');a.innerHTML='<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true"><path fill="#2481ff" d="M12 1 3 4.5V11c0 5.6 3.8 10.3 9 12 5.2-1.7 9-6.4 9-12V4.5Z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 17V7h3.5a2.8 2.8 0 0 1 0 5.6H9m3.3 0L15.5 17"/></svg><span style="margin-left:3px;padding:1px 6px;border-radius:6px;background:#2481ff;color:#fff;font-size:10px;font-weight:800;line-height:1.5">Admin</span>';a.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none';a.title='Admin';a.setAttribute('aria-label','Admin');return a}
   const k=badgeOf(u),b=h('span','vipm');
   b.innerHTML=sealSvg(k,'1.15em');
   b.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none;font-size:inherit;filter:drop-shadow(0 1px 4px '+(k==='owner'?'rgba(122,44,240,.5)':'rgba(10,98,255,.5)')+')';
   b.title=k==='owner'?'Verified':'VIP';b.setAttribute('aria-label',b.title);return b;
 }
-function nameEl(u,cls,noTitle){const e=h('div',cls||'nm',u.name);applyFx(e,u);if(badgeOf(u)||isAdm(u))e.append(vipTag(u));if(!noTitle){const t=titleTag(u);if(t)e.append(t)}return e}
+function nameEl(u,cls,noTitle){const e=h('div',cls||'nm',u.name);applyFx(e,u);if(badgeOf(u)||isStaff(u))e.append(vipTag(u));if(!noTitle){const t=titleTag(u);if(t)e.append(t)}return e}
 async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 function typSend(on){
   if(lite||!db||!openChat)return;
@@ -102,7 +106,7 @@ function typPaint(){
   clearTimeout(typTimer);typTimer=setTimeout(typPaint,1000);
 }
 
-function visMsg(m){if(hid[m.id])return false;if(S.autoClean&&m.ts&&Date.now()-m.ts>(S.autoMs||604800000))return false;if(m.exp&&m.exp<Date.now())return false;if(blocked.length&&m.from!==uid&&blocked.includes(m.from)&&isDm(m.chat))return false;return true}
+function visMsg(m){if(hid[m.id])return false;if(me&&me.kicked&&m.chat==='general')return false;if(S.autoClean&&m.ts&&Date.now()-m.ts>(S.autoMs||604800000))return false;if(m.exp&&m.exp<Date.now())return false;if(blocked.length&&m.from!==uid&&blocked.includes(m.from)&&isDm(m.chat))return false;return true}
 function refilter(){msgs=rawMsgs.filter(visMsg)}
 function blockedChat(c){const i=chatInfo(c);return !!(i.other&&blocked.includes(i.other))}
 function savePins(next){pins=next;fillBody();return db.doc('contacts/'+uid).set({list:Array.from(new Set(myC)),pins},{merge:true}).catch(()=>toast('Gagal menyimpan sematan'))}
@@ -1093,20 +1097,69 @@ function topupSheet(){
   };
   box.append(h('div','tm','Pilih paket koin'),pak,h('div','tm','RC adalah koin virtual, hanya untuk di dalam aplikasi dan tidak bisa diuangkan.'),h('div','tm','Metode pembayaran'),met,no,pick,fi,prev,kirim,err,hist);load();
 }
-/* Admin berbayar (punya adminUntil) sengaja tidak boleh ACC koin. Samakan dengan isApprover() di firestore.rules. */
-function canAcc(){return isOwnerMe()||(isAdm(me)&&!me.adminUntil)}
+/* Panel: Owner (ACC koin dan kick) dan Admin Pro (ACC koin, serta memantau pengajuan kick miliknya). ACC kick khusus Owner. Samakan dengan isApprover() dan isCoinApprover() di firestore.rules. */
+function canAcc(){return isOwnerMe()}
+function canPanel(){return canAcc()||isPro(me)}
+const KICK_ST={pending:'Menunggu ACC Owner',approved:'Disetujui (sudah dikick)',rejected:'Ditolak',restored:'Sudah dipulihkan'};
+function kickSheet(id){
+  if(!isPro(me))return;
+  const {o,box}=topShell('Ajukan kick: '+((users[id]||{}).name||'Pengguna'));
+  const why=h('input','fld'),fi=h('input'),pick=h('button','mini ghost','Pilih foto bukti'),im=h('img'),send=h('button','btn','Kirim ke Owner'),cl=h('button','mini ghost','Batal'),err=h('div','err');
+  let proof='';why.placeholder='Alasan kick';why.maxLength=200;fi.type='file';fi.accept='image/*';fi.hidden=true;
+  im.hidden=true;im.alt='Bukti kick';im.style.cssText='width:100%;max-height:240px;object-fit:contain;border-radius:12px';
+  pick.onclick=()=>fi.click();cl.onclick=()=>o.remove();
+  fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;err.textContent='';try{proof=await proofData(f);im.src=proof;im.hidden=false;pick.textContent='Ganti foto bukti'}catch(e){err.textContent=e.message}};
+  send.onclick=async()=>{
+    const reason=why.value.trim();
+    if(reason.length<3){err.textContent='Tulis alasan kick (minimal 3 huruf)';return}
+    if(!proof){err.textContent='Foto bukti wajib dilampirkan';return}
+    send.disabled=true;
+    try{await db.collection('kicks').add({target:id,by:uid,reason,proof,status:'pending',ts:Date.now()});o.remove();toast('Pengajuan kick dikirim, menunggu ACC Owner')}
+    catch(e){err.textContent='Gagal: '+(e.code||e.message);send.disabled=false}
+  };
+  box.append(why,pick,fi,im,err,send,cl);
+}
+function kickRow(d){
+  const c=h('div','cic'),nm=x=>{const u=users[x]||{};return (u.name||'Pengguna')+' · ID '+(u.rid||'-')};
+  c.append(h('div','nm','Kick: '+nm(d.target)),h('div','tm','Diajukan oleh '+nm(d.by)+' · '+new Date(d.ts).toLocaleString(LOC())),h('div',null,'Alasan: '+d.reason),h('b',null,'Bukti kick'));
+  if(safeUrl(d.proof)){const im=h('img');im.src=d.proof;im.alt='Bukti kick';im.style.cssText='width:100%;max-height:320px;object-fit:contain;cursor:zoom-in;border-radius:12px;background:#000';im.onclick=()=>zoom(d.proof);c.append(im)}
+  else c.append(h('div','err','Foto bukti tidak bisa ditampilkan'));
+  return c;
+}
+async function kickDecide(id,status){
+  const ref=db.doc('kicks/'+id);
+  await db.runTransaction(async t=>{
+    const s=await t.get(ref),d=s.data();
+    if(!d||d.status!==(status==='restored'?'approved':'pending'))throw new Error('Sudah diproses');
+    if(status!=='rejected')t.update(db.doc('users/'+d.target),{kicked:status==='approved',lastKick:id});
+    t.update(ref,{status,decidedBy:uid,at:Date.now()});
+  });
+}
 function adminPanel(){
-  if(!canAcc()||document.getElementById('apanel'))return;
+  if(!canPanel()||document.getElementById('apanel'))return;
   const o=h('div','pfp'),box=h('div','gpbox'),bar=h('div','shcats'),list=h('div','res'),back=h('button','mini ghost','‹ Kembali');o.id='apanel';
-  let tab='pending',rows=null,fail='';back.style.alignSelf='flex-start';
+  const kinds=h('div','shcats');
+  let tab='pending',rows=null,fail='',kind='topup',stop=()=>{};back.style.alignSelf='flex-start';
   const tabs=[['pending','Menunggu'],['approved','Diterima'],['rejected','Ditolak']];
   const paint=()=>{
     list.textContent='';
     [...bar.children].forEach((b,i)=>b.classList.toggle('on',tabs[i][0]===tab));
     if(fail){list.append(h('div','empty',fail));return}
     if(!rows){list.append(h('div','empty','Memuat…'));return}
-    const L=rows.filter(x=>x.status===tab).sort((a,b)=>tab==='pending'?a.ts-b.ts:b.ts-a.ts);
+    const L=rows.filter(x=>x.status===tab||(tab==='approved'&&x.status==='restored')).sort((a,b)=>tab==='pending'?a.ts-b.ts:b.ts-a.ts);
     if(!L.length){list.append(h('div','empty','Tidak ada permintaan.'));return}
+    if(kind==='kick'){L.forEach(d=>{
+      const c=kickRow(d),row=h('div','cip');
+      const act=(btns,st)=>async()=>{btns.forEach(b=>b.disabled=true);try{await kickDecide(d.id,st);toast(KICK_ST[st])}catch(e){toast('Gagal: '+(e.code||e.message));btns.forEach(b=>b.disabled=false)}};
+      if(!canAcc())row.append(h('div','tm',KICK_ST[d.status]||d.status));
+      else if(d.status==='pending'){
+        const ok=h('button','mini go','ACC kick'),no=h('button','mini ghost','Tolak');
+        ok.onclick=()=>actionSheet([['trash','Ya, kick',act([ok,no],'approved'),true]],h('h2',null,'Kick pengguna ini dari Grup Umum?'));
+        no.onclick=act([ok,no],'rejected');row.append(ok,no);
+      }else if(d.status==='approved'){const re=h('button','mini ghost','Pulihkan');re.onclick=act([re],'restored');row.append(re)}
+      else row.append(h('div','tm',KICK_ST[d.status]||d.status));
+      c.append(row);list.append(c);
+    });return}
     L.forEach(d=>{
       const u=users[d.uid]||{},c=topRow(d),row=h('div','cip');
       c.prepend(h('div','nm',(u.name||'Pengguna')+' · ID '+(u.rid||'-')));
@@ -1124,9 +1177,15 @@ function adminPanel(){
     });
   };
   tabs.forEach(([k,n])=>{const b=h('button','shcat',n);b.type='button';b.onclick=()=>{tab=k;paint()};bar.append(b)});
-  const stop=db.collection('topups').orderBy('ts','desc').limit(50).onSnapshot(q=>{rows=q.docs.map(x=>Object.assign({id:x.id},x.data()));paint()},e=>{fail='Gagal memuat: '+(e.code||e.message);paint()});
+  const load=k=>{
+    stop();kind=k;rows=null;fail='';[...kinds.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+    const q0=db.collection(k==='kick'?'kicks':'topups');
+    stop=(k==='topup'||canAcc()?q0.orderBy('ts','desc').limit(50):q0.where('by','==',uid)).onSnapshot(q=>{rows=q.docs.map(x=>Object.assign({id:x.id},x.data()));paint()},e=>{fail='Gagal memuat: '+(e.code||e.message);paint()});
+    paint();
+  };
+  [['topup','Koin'],['kick','Kick']].forEach(([k,n])=>{const b=h('button','shcat',n);b.type='button';b.dataset.k=k;b.onclick=()=>load(k);kinds.append(b)});
   back.onclick=()=>{stop();o.remove()};
-  box.append(back,h('h2',null,'Panel'),bar,list);o.append(box);document.body.append(o);paint();
+  box.append(back,h('h2',null,'Panel'),kinds,bar,list);o.append(box);document.body.append(o);load('topup');
 }
 async function topDecide(id,status){
   const ref=db.doc('topups/'+id);
@@ -1146,16 +1205,24 @@ const ADMIN_ITEMS=[
   {title:'Admin Bulanan',days:30,price:'Rp20.000',img:'img/admin-monthly.jpg'}
 ];
 const ADMIN_PERKS=['Logo perisai R + label Admin di samping nama','Posisi di atas VIP pada daftar anggota Grup Umum','Kirim dan hapus Pengumuman Admin','Hapus pesan untuk semua di Grup Umum (kecuali pesan Owner)'];
-function adminCard(it){
-  const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';im.style.cssText='width:100%;height:auto;aspect-ratio:2/1';
+function adminCard(it,perks=ADMIN_PERKS){
+  const card=h('div','shi');let im;
+  if(it.img){im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';im.style.cssText='width:100%;height:auto;aspect-ratio:2/1'}
+  else{im=h('div',null,'⚡ '+it.title);im.style.cssText='width:100%;aspect-ratio:3/1;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:800;background:linear-gradient(135deg,#7c3aed,#db2777)'}
   const row=h('div','shb'),t=h('div','sht'),b=h('a','mini go','Beli');
   t.append(h('b',null,it.title),h('span',null,'Masa aktif '+it.days+' hari'),h('b',null,it.price));
   const ul=h('ul');ul.style.cssText='margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.5';
-  ADMIN_PERKS.forEach(x=>ul.append(h('li',null,x)));t.append(ul);
+  perks.forEach(x=>ul.append(h('li',null,x)));t.append(ul);
   b.href=WA_BUY+'?text='+encodeURIComponent('Halo, saya mau beli '+it.title+' ('+it.days+' hari) seharga '+it.price+'.\nID akun: '+((me&&me.rid)||'-'));
   b.target='_blank';b.rel='noopener noreferrer';b.style.textDecoration='none';
   row.append(t,b);card.append(im,row);return card;
 }
+/* Admin Pro dibayar lewat WhatsApp lalu diaktifkan Owner di Firestore (role 'adminpro' & adminUntil). */
+const PRO_ITEMS=[
+  {title:'Admin Pro Mingguan',days:7,price:'Rp50.000'},
+  {title:'Admin Pro Bulanan',days:30,price:'Rp100.000'}
+];
+const PRO_PERKS=['Label Admin Pro di samping nama','Kirim dan hapus Pengumuman Admin','Ajukan kick dengan foto bukti','Kick berlaku setelah di-ACC Owner','ACC isi koin lewat Panel','Pantau status pengajuan kick di Panel'];
 function buildShop(p){
   const w=h('div','shop');
   const hd=h('div','shh'),ht=h('div');ht.append(h('b',null,'RafChat Shop'),h('span',null,'Tukar coin dengan item spesial'));hd.append(shopLogo(54),ht);
@@ -1168,7 +1235,7 @@ function buildShop(p){
   const st=h('div','shst'+(badgeOf(me)?' on':''),vipLine());
   const bar=h('div','shcats'),sec={};
   w.append(hd,wl,ciCard(),promoBox(),bar);
-  [['vip','VIP'],['admin','Admin'],['frame','Bingkai'],['fx','Warna nama'],['title','Gelar'],['stk','Stiker']].forEach(([k,label])=>{
+  [['vip','VIP'],['admin','Admin'],['pro','Admin Pro'],['frame','Bingkai'],['fx','Warna nama'],['title','Gelar'],['stk','Stiker']].forEach(([k,label])=>{
     const s=sec[k]=h('div','shsec'),c=h('button','shcat',label);
     s.hidden=k!==shopCat;c.type='button';c.classList.toggle('on',k===shopCat);
     c.onclick=()=>{shopCat=k;[...bar.children].forEach(x=>x.classList.toggle('on',x===c));Object.entries(sec).forEach(([n,el])=>el.hidden=n!==k)};
@@ -1177,6 +1244,8 @@ function buildShop(p){
   sec.vip.append(st);
   if(isAdm(me))sec.admin.append(h('div','shst on',me.adminUntil?'Admin aktif sampai '+new Date(me.adminUntil).toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'}):'Kamu admin'));
   ADMIN_ITEMS.forEach(it=>sec.admin.append(adminCard(it)));
+  if(isPro(me))sec.pro.append(h('div','shst on',me.adminUntil?'Admin Pro aktif sampai '+new Date(me.adminUntil).toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'}):'Kamu Admin Pro'));
+  PRO_ITEMS.forEach(it=>sec.pro.append(adminCard(it,PRO_PERKS)));
   SHOP_ITEMS.forEach(it=>{
     const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';
     const row=h('div','shb'),t=h('div','sht'),b=h('button','mini go','Beli');
@@ -1285,7 +1354,7 @@ function init(){
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
     db=d;uid=await u.id();listenCalls();listenGroups();listenGeneral();listenAnn();listenStories();startTick();
     db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];pins=Array.isArray(cd.pins)?cd.pins:[];blocked=Array.isArray(cd.blocked)?cd.blocked:[];syncBlk();follows=Array.isArray(cd.follows)?cd.follows:[];refilter();if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main')fillBody()},()=>{});
-    db.collection('users').onSnapshot(s=>{const prev=users;users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;syncBlk();const first=!ready;ready=true;clearTimeout(tm);if(!first&&me&&sameBase(prev,users)){paintTicks();const sb=$('#chsub');if(openChat&&sb)setSub(sb,chatInfo(openChat));return}render();pingSeen(true)},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
+    db.collection('users').onSnapshot(s=>{const prev=users;users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;refilter();syncBlk();const first=!ready;ready=true;clearTimeout(tm);if(!first&&me&&sameBase(prev,users)){paintTicks();const sb=$('#chsub');if(openChat&&sb)setSub(sb,chatInfo(openChat));return}render();pingSeen(true)},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(60).onSnapshot(s=>{rawMsgs=s.docs.map(x=>Object.assign({id:x.id},x.data()));refilter();checkNew();if(ready)render()},()=>{});
   }).catch(e=>say('Gagal terhubung: '+((e&&(e.code||e.message))||e)));
 }
@@ -1543,7 +1612,7 @@ function buildProfile(){
   lc.onchange=()=>{lite=lc.checked;try{localStorage.setItem('rc_lite',lite?'1':'0')}catch(e){}if(lite){typStop();if(db&&uid&&me&&!me.hideSeen)db.doc('users/'+uid).update({on:false,seen:Date.now()}).catch(()=>{})}else{pingSeen(true);if(openChat)typListen()}};
   const pk=h('button','mini ghost',pinOn()?'Kunci aplikasi: aktif':'Kunci aplikasi (PIN)');pk.style.alignSelf='center';pk.onclick=()=>pinMenu(pk);
   const iv=h('button','mini ghost','Undang teman');iv.style.alignSelf='center';iv.onclick=inviteApp;
-  f.append(googleSec(),acctSec(),pr,lt,pk,iv,tb,rd);if(canAcc()){const pn=h('button','btn','Panel');pn.onclick=adminPanel;f.prepend(pn)}
+  f.append(googleSec(),acctSec(),pr,lt,pk,iv,tb,rd);if(canPanel()){const pn=h('button','btn','Panel');pn.onclick=adminPanel;f.prepend(pn)}
   const hero=profHero(me,true);hero.id='pfhero';p.append(hero,f);
 }
 function rowEl(info,line,time,un,go,hold){
@@ -1873,7 +1942,7 @@ function zoom(u){
 }
 function bubble(m,info){
   const mine=m.from===uid,b=h('div','b'+(mine?' me':'')+(m.type&&!['poll','loc','contact','sticker','chinv'].includes(m.type)?' md':'')+(m.type==='sticker'?' stk':'')+(m.once?' once':'')+(Array.isArray(m.mentions)&&m.mentions.includes(uid)?' mtd':''));
-  if(info.group&&!mine){const s=h('div','sn',(users[m.from]||{}).name||'Pengguna');applyFx(s,users[m.from]);if(badgeOf(users[m.from])||isAdm(users[m.from]))s.append(vipTag(users[m.from]));{const tt=titleTag(users[m.from]);if(tt)s.append(tt)}s.style.color=(users[m.from]||{}).color||COLORS[0];s.style.cursor='pointer';s.onclick=()=>showProfile(m.from);b.append(s)}
+  if(info.group&&!mine){const s=h('div','sn',(users[m.from]||{}).name||'Pengguna');applyFx(s,users[m.from]);if(badgeOf(users[m.from])||isStaff(users[m.from]))s.append(vipTag(users[m.from]));{const tt=titleTag(users[m.from]);if(tt)s.append(tt)}s.style.color=(users[m.from]||{}).color||COLORS[0];s.style.cursor='pointer';s.onclick=()=>showProfile(m.from);b.append(s)}
   if(m.del){b.append(h('div','dl','🚫 Pesan ini telah dihapus'),h('small',null,tf(m.ts)));b.dataset.id=m.id||'';return b}
   if(m.fwd)b.append(h('div','fw','↪ Diteruskan'));
   if(m.reply&&typeof m.reply.text==='string'){const q=h('div','qt');q.append(h('div','qn',m.reply.from===uid?'Kamu':((users[m.reply.from]||{}).name||'Pengguna')),h('div','qx',m.reply.text.slice(0,100)));b.append(q)}
@@ -2366,7 +2435,7 @@ async function acceptCall(){
 /* ===== Menu +, grup ===== */
 let myG={},gErr='';
 let annCfg={};
-function canAnn(){return isOwnerMe()||isAdm(me)}
+function canAnn(){return isOwnerMe()||isStaff(me)}
 function annPaint(){
   let bn=document.getElementById('ann');
   const text=String(annCfg.text||'').trim();let seen=0;try{seen=+localStorage.getItem('rc_ann')||0}catch(e){}
@@ -2699,7 +2768,7 @@ function profHero(u,isMe){
   else if(ph){const im=h('div','pfi');im.style.backgroundImage='url("'+u.photo+'")';cv.append(im)}
   av.classList.add('big');if(ph){av.style.cursor='zoom-in';av.onclick=()=>zoom(u.photo)}
   rg.append(av);applyFx(n1,u);nm.append(n1);
-  if(badgeOf(u)||isAdm(u))nm.append(vipTag(u));
+  if(badgeOf(u)||isStaff(u))nm.append(vipTag(u));
   {const tt=titleTag(u);if(tt)nm.append(tt)}
   w.append(cv,rg,nm);
   if(isMe){const eb=h('button','pfe');eb.append(ico('camera'),h('span',null,'Ganti sampul'));eb.onclick=coverMenu;w.append(eb)}
@@ -2747,6 +2816,7 @@ function showProfile(id){
     o.append(row('star','Sematkan obrolan',pg,()=>{const on=!pins.includes(cid);savePins(on?pins.concat(cid):pins.filter(x=>x!==cid));pg.classList.toggle('on',on)}));
     o.append(row(has?'trash':'userplus',has?'Hapus kontak':'Tambah kontak',null,doContact));
     o.append(row('close',bl?'Buka blokir':'Blokir kontak',null,doBlock,bl?'':'dg'));
+    if(isPro(me)&&u.role!=='owner'&&!isStaff(u))o.append(u.kicked?row('close','Sudah dikick dari Grup Umum'):row('close','Ajukan kick (butuh bukti)',null,()=>kickSheet(id),'dg'));
   }else{
     tr.append(tile('edit','Edit profil',()=>{close();tab='profile';buildMain()}),tile('camera','Status kamera',()=>{close();openCamera(storyFromFile)}));
     o.append(tr);
@@ -2775,12 +2845,12 @@ function showGeneral(){
     box.append(pick,fi,nm,sv);
   }else box.append(h('div','tm','Hanya akun OWNER yang bisa mengganti nama & foto grup. Akunmu bukan owner.'));
   {const all=Object.assign({},users);if(me)all[uid]=me;
-    const kind=u=>badgeOf(u)==='owner'?'owner':isAdm(u)?'admin':badgeOf(u);
-    const rank=id=>({owner:0,admin:1,vip:2,'':3})[kind(all[id])];
+    const kind=u=>badgeOf(u)==='owner'?'owner':isPro(u)?'adminpro':isAdm(u)?'admin':badgeOf(u);
+    const rank=id=>({owner:0,adminpro:1,admin:2,vip:3,'':4})[kind(all[id])];
     const ids=Object.keys(all).filter(id=>all[id]&&all[id].name).sort((x,y)=>rank(x)-rank(y)||all[x].name.localeCompare(all[y].name));
     const list=h('div','res');list.append(h('div','tm','Anggota ('+ids.length+')'));
     ids.forEach(id=>{const u=all[id],k=kind(u),r=rowEl(u,id===uid?'Kamu':(u.about||''),'',0,()=>{o.remove();showProfile(id)});
-      r.append(h('span','role '+(k||'user'),k==='owner'?'Owner':k==='admin'?'🛡️ Admin':k==='vip'?'VIP':'Pengguna'));list.append(r)});
+      r.append(h('span','role '+(k||'user'),k==='owner'?'Owner':k==='adminpro'?'⚡ Admin Pro':k==='admin'?'🛡️ Admin':k==='vip'?'VIP':'Pengguna'));list.append(r)});
     box.append(list);}
   groupPage(o,box,'general');
 }
@@ -3015,13 +3085,14 @@ function storyFromFile(f){
 }
 /* ===== Izin dan peraturan grup (diatur admin) ===== */
 function gPerm(chat){
+  if(chat==='general'&&me&&me.kicked)return{admin:false,onlyAdmin:true,noMedia:true,kicked:true,rules:''};
   if(typeof chat!=='string'||!chat.startsWith('g:'))return null;
   const g=myG[chat.slice(2)];if(!g)return null;
   return{admin:g.owner===uid||(g.admins||[]).includes(uid),onlyAdmin:!!g.onlyAdmin,noMedia:!!g.noMedia,rules:typeof g.rules==='string'?g.rules.trim():''};
 }
 function gCan(kind){
   const p=gPerm(openChat);if(!p||p.admin)return true;
-  if(p.onlyAdmin){toast('Hanya admin yang bisa mengirim pesan di grup ini');return false}
+  if(p.onlyAdmin){toast(p.kicked?'Kamu sudah dikick dari Grup Umum':'Hanya admin yang bisa mengirim pesan di grup ini');return false}
   if(kind==='media'&&p.noMedia){toast('Admin menonaktifkan kiriman foto, video, dokumen, dan suara');return false}
   return true;
 }
@@ -3031,7 +3102,7 @@ function gPaint(){
   const cp=document.querySelector('.cp'),inp=$('#msgin');if(!cp||!openChat)return;
   const p=gPerm(openChat),ro=!!(p&&!p.admin&&p.onlyAdmin);
   cp.classList.toggle('gro',ro);
-  if(inp){inp.disabled=ro;inp.placeholder=ro?'Hanya admin yang bisa mengirim pesan':'Ketik pesan'}
+  if(inp){inp.disabled=ro;inp.placeholder=ro?(p.kicked?'Kamu sudah dikick dari Grup Umum':'Hanya admin yang bisa mengirim pesan'):'Ketik pesan'}
   let bn=document.getElementById('grl');
   const gid=openChat.startsWith('g:')?openChat.slice(2):'',seen=gRulesSeen();
   const show=!!(p&&p.rules&&seen[gid]!==p.rules);
