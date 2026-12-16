@@ -934,3 +934,37 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 @keyframes frFire{from{box-shadow:0 0 0 2px var(--base),0 -2px 10px 2px #ff7a00}to{box-shadow:0 0 0 2px var(--base),0 -6px 22px 6px #ff2d00}}
 @keyframes frGalaxy{0%,100%{box-shadow:0 0 0 2px var(--base),0 0 18px 5px rgba(123,92,255,.8)}33%{box-shadow:0 0 0 2px var(--base),0 0 22px 6px rgba(255,79,216,.8)}66%{box-shadow:0 0 0 2px var(--base),0 0 22px 6px rgba(55,230,255,.8)}}
 @media (prefers-reduced-motion:reduce){.av[class*=" fr-"],.av[class*=" fr-"]::after,.av[class*=" fr-"]::before{animation:none!important}}
+
+/* kategori liquid glass, geser ke samping */
+.shcats{flex:none;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:6px;gap:6px;border-radius:999px;background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1px solid var(--gb);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -6px 14px rgba(255,255,255,.07),var(--sh);backdrop-filter:blur(18px) saturate(1.8);-webkit-backdrop-filter:blur(18px) saturate(1.8)}
+.shcats::-webkit-scrollbar{display:none}
+.shcat{flex:none;background:transparent;border-color:transparent;padding:10px 20px}
+.shcat.on{background:linear-gradient(160deg,rgba(90,255,170,.55),rgba(18,184,134,.75));border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 2px rgba(255,255,255,.7),0 4px 14px rgba(33,192,99,.4)}
+/* objek bingkai */
+.av.fr-pulse,.av.fr-comet,.av.fr-fire,.av.fr-galaxy{overflow:visible}
+.av.fr-pulse img,.av.fr-comet img,.av.fr-fire img,.av.fr-galaxy img,.av.fr-pulse::after{border-radius:50%}
+.av .fro{position:absolute;inset:-25%;z-index:2;pointer-events:none}
+.av .fro svg{display:block;width:100%;height:100%;overflow:visible}
+.o-spin{transform-origin:50px 50px;animation:frSpin 1.8s linear infinite}
+.o-spin.slow{animation-duration:5s}
+.o-hb,.o-fl,.o-tw{transform-box:fill-box;transform-origin:center}
+.o-hb{animation:oHb 1.2s ease-in-out infinite}
+.o-fl{transform-origin:50% 100%;animation:oFl .45s ease-in-out infinite alternate}
+.o-tw{animation:oTw 1.6s ease-in-out infinite}
+@keyframes oHb{0%,40%,100%{transform:scale(1)}20%{transform:scale(1.3)}}
+@keyframes oFl{from{transform:scale(.85,.8)}to{transform:scale(1.05,1.25)}}
+@keyframes oTw{0%,100%{opacity:.15;transform:scale(.5)}50%{opacity:1;transform:scale(1.1)}}
+/* gelar */
+.ttlp[class*=" gl"]{max-width:none;white-space:nowrap}
+.ttlp.gl1,.ttlp.gl2,.ttlp.gl3,.ttlp.gl4,.ttlp.gl5,.ttlp.gl6{color:#fff;-webkit-text-fill-color:#fff}
+.ttlp.gl1{background:#6b7785}
+.ttlp.gl2{background:linear-gradient(135deg,#12a866,#0d8a7a)}
+.ttlp.gl3{background:#1d7fe0;box-shadow:0 0 9px rgba(58,167,255,.8)}
+.ttlp.gl4,.ttlp.gl5,.ttlp.gl6,.ttlp.gl7{background-size:250% 100%;animation:glMove 2.6s linear infinite}
+.ttlp.gl4{background-image:linear-gradient(100deg,#7b3ff2 35%,#d9b8ff 50%,#7b3ff2 65%)}
+.ttlp.gl5{background-image:linear-gradient(90deg,#e02020,#ff8a00,#e02020,#ff8a00,#e02020);box-shadow:0 0 10px rgba(255,90,0,.8)}
+.ttlp.gl6{background-image:linear-gradient(90deg,#e8336d,#d98a00,#12a866,#1d7fe0,#8b4fe0,#e8336d);box-shadow:0 0 12px rgba(197,139,255,.8)}
+.ttlp.gl7{background-image:linear-gradient(100deg,#d99a00 30%,#fff6c2 48%,#ffcf33 55%,#d99a00 75%);border:1px solid #fff2a8;box-shadow:0 0 14px rgba(255,200,40,.95);animation-duration:1.7s}
+.ttlp.gl4::before{content:"★ "}.ttlp.gl5::before{content:"🔥 "}.ttlp.gl6::before{content:"🏆 "}.ttlp.gl7::before{content:"👑 "}.ttlp.gl7::after{content:" ✦"}
+@keyframes glMove{from{background-position:100% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.o-spin,.o-hb,.o-fl,.o-tw,.ttlp{animation:none!important}}
