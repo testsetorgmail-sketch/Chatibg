@@ -166,9 +166,10 @@ function sfx(kind){
 var fab=document.createElement('button');fab.id='rzfab';fab.type='button';fab.setAttribute('aria-label',C.name||'Rafz AI');fab.innerHTML=logo();fab.style.display='none';
 document.body.appendChild(fab);
 var open=false;
-function sync(){var on=!!document.getElementById('pager')&&!document.getElementById('splash')&&!open;if(fab.style.display!==(on?'':'none'))fab.style.display=on?'':'none'}
+function sync(){var on=!!document.getElementById('pager')&&window.rcTab==='chats'&&!document.getElementById('splash')&&!open;if(fab.style.display!==(on?'':'none'))fab.style.display=on?'':'none'}
 var raf=0;function qs(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;sync()})}
 new MutationObserver(qs).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('rctab',sync);
 sync();
 fab.addEventListener('click',function(){
  sfx('open');fab.classList.remove('press');void fab.offsetWidth;fab.classList.add('press');
