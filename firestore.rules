@@ -11,6 +11,7 @@ service cloud.firestore {
     function prices() {
       return {'fr1': 15000, 'fr2': 20000, 'fr3': 30000,
               'fr4': 5000, 'fr5': 45000, 'fr6': 65000, 'fr7': 100000,
+              'gl1': 2000, 'gl2': 5000, 'gl3': 10000, 'gl4': 25000, 'gl5': 50000, 'gl6': 80000, 'gl7': 150000,
               'nx1': 10000, 'nx2': 15000, 'nx3': 25000,
               'ttl': 25000, 'sp1': 12000, 'sp2': 12000};
     }
@@ -97,7 +98,8 @@ service cloud.firestore {
     }
     // Item yang dipakai harus sudah dimiliki; gelar butuh item 'ttl' dan maksimal 20 huruf.
     function equipOk() {
-      return (request.resource.data.get('frame', '') == '' || request.resource.data.frame in newOwn())
+      return (request.resource.data.get('gelar', '') == '' || request.resource.data.gelar in newOwn())
+          && (request.resource.data.get('frame', '') == '' || request.resource.data.frame in newOwn())
           && (request.resource.data.get('nameFx', '') == '' || request.resource.data.nameFx in newOwn())
           && (request.resource.data.get('title', '') == ''
               || ('ttl' in newOwn() && request.resource.data.title is string && request.resource.data.title.size() <= 20));
@@ -150,6 +152,7 @@ service cloud.firestore {
         && !('frame' in request.resource.data)
         && !('nameFx' in request.resource.data)
         && !('title' in request.resource.data)
+        && !('gelar' in request.resource.data)
         && !('ci' in request.resource.data)
         && !('cis' in request.resource.data)
         && !('promoCode' in request.resource.data)
