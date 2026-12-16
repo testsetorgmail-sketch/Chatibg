@@ -1006,3 +1006,4 @@ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 -12px 24px rgba(255,2
 .gbtn.fbtn,.lgcard .gbtn.fbtn{background:linear-gradient(180deg,#3b91ff,#1369e0);color:#fff}
 :root[data-theme="dark"] .form.lgcard{border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.5);background:linear-gradient(145deg,rgba(40,52,60,.5),rgba(10,16,22,.35))}
 @media (prefers-reduced-motion:reduce){.lgb{animation:none}}
+.lgb{display:none}
