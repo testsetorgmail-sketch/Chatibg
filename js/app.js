@@ -41,7 +41,9 @@ let genCfg={};
 function chatInfo(id){if(id==='general')return{id,name:genCfg.name||'Grup Umum',color:'#128c7e',group:true,photo:genCfg.photo,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
 function hasOwn(u,id){return !!(u&&Array.isArray(u.own)&&u.own.includes(id))}
 function applyFx(el,u){const f=u&&NFX[u.nameFx];if(f&&hasOwn(u,u.nameFx))el.classList.add(f.cls)}
-function gelarTag(id){return h('span','ttlp '+id,GELAR[id].n)}
+const GI=['<path d="M4 5h16v11H10l-5 4v-4H4z"/>', '<path d="M3 4h12v9H8l-4 3v-3H3zM17 9h4v9h-1v3l-4-3h-6v-3h7z"/>', '<path d="M2 8h20v2h-1c0 7-8 7-8 1h-2c0 6-8 6-8-1H2z"/>', '<path d="M12 2l3 6.500 7 .800-5 4.800 1.400 7L12 17.500 5.600 21 7 14 2 9.300l7-.800z"/>', '<path d="M13 2c1 5 7 7 7 13a8 7.500 0 01-16 0c0-4 2-6 4-8 0 3 1 4 2 4 2-2 3-5 3-9z"/>', '<path d="M7 3h10v2h4c0 5-2 7-5 7-1 2-2 2-3 3v3h3v3H8v-3h3v-3c-1-1-2-1-3-3-3 0-5-2-5-7h4zM5 7c0 2 1 3 2 3V7zm12 0v3c1 0 2-1 2-3z"/>', '<path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 19h14v2H5z"/>'];
+function gIco(id){return '<svg class="gic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+GI[+id.slice(2)-1]+'</svg>'}
+function gelarTag(id){const t=h('span','ttlp '+id);t.innerHTML=gIco(id);t.append(GELAR[id].n);return t}
 function titleTag(u){if(u&&!(u.title&&hasOwn(u,'ttl'))&&GELAR[u.gelar]&&hasOwn(u,u.gelar))return gelarTag(u.gelar);if(!u||typeof u.title!=='string'||!u.title.trim()||!hasOwn(u,'ttl'))return null;const t=h('span','ttlp',u.title.trim().slice(0,20));return t}
 function vipOn(u){return !!(u&&u.vipUntil>Date.now())}
 function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&(u.vip||vipOn(u))?'vip':'')}
@@ -758,12 +760,12 @@ function starList(){
 const RC_START=5000,WA_BUY='https://wa.me/6283891486330';
 /* Katalog item. Harga di sini HARUS sama dengan peta harga di firestore.rules (fungsi prices()). */
 const FRAMES={
-  fr1:{n:'Bingkai Neon',price:15000,cls:'fr-neon',desc:'Cincin hijau neon bercahaya di fotomu'},
-  fr2:{n:'Bingkai Emas',price:20000,cls:'fr-gold',desc:'Cincin emas mewah di sekitar avatar'},
-  fr3:{n:'Bingkai Pelangi',price:30000,cls:'fr-rb',desc:'Cincin warna-warni yang berganti warna'},
-  fr4:{n:'Bingkai Denyut',price:5000,cls:'fr-pulse',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><path class="o-hb" fill="#ff4d7d" stroke="#fff" stroke-width="2" d="M78 92C62 82 62 68 71 68C75 68 77 70 78 73C79 70 81 68 85 68C94 68 94 82 78 92Z"/></svg>',desc:'Cincin biru yang berdenyut lembut'},
-  fr5:{n:'Bingkai Komet',price:45000,cls:'fr-comet',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g class="o-spin"><path fill="none" stroke="#46d9ff" stroke-width="3" stroke-linecap="round" opacity=".5" d="M17 36A36 36 0 0 1 50 14"/><path fill="none" stroke="#bff3ff" stroke-width="6" stroke-linecap="round" d="M34 18A36 36 0 0 1 50 14"/><circle cx="51" cy="14" r="8" fill="#fff" stroke="#46d9ff" stroke-width="3"/></g></svg>',desc:'Ekor komet berputar mengelilingi foto'},
-  fr6:{n:'Bingkai Api',price:65000,cls:'fr-fire',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(18 66) rotate(35)"><g class="o-fl" style="animation-delay:-0.00s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(31 80) rotate(18)"><g class="o-fl" style="animation-delay:-0.13s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(50 86) rotate(0)"><g class="o-fl" style="animation-delay:-0.26s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(69 80) rotate(-18)"><g class="o-fl" style="animation-delay:-0.39s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(82 66) rotate(-35)"><g class="o-fl" style="animation-delay:-0.52s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g></svg>',desc:'Kobaran api yang berputar dan menyala'},
+  fr1:{n:'Bingkai Neon',price:15000,cls:'fr-neon',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(16 26) rotate(-20)"><path class="o-zap" style="animation-delay:-0s" fill="#eafff3" stroke="#12d66b" stroke-width="1.5" stroke-linejoin="round" d="M2-10L-6 2H-1L-3 10L6-3H1Z"/></g><g transform="translate(86 70) rotate(-10)"><path class="o-zap" style="animation-delay:-0.7s" fill="#eafff3" stroke="#12d66b" stroke-width="1.5" stroke-linejoin="round" d="M2-10L-6 2H-1L-3 10L6-3H1Z"/></g></svg>',desc:'Cincin hijau neon bercahaya di fotomu'},
+  fr2:{n:'Bingkai Emas',price:20000,cls:'fr-gold',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g class="o-bob"><path fill="#ffcf33" stroke="#8a5a00" stroke-width="1.8" stroke-linejoin="round" d="M34 22L32 4L42 12L50 1L58 12L68 4L66 22Z"/><circle cx="50" cy="15" r="3" fill="#e8336d"/></g><path class="o-tw" style="animation-delay:-0s" fill="#fff3b0" d="M85 22Q85 30 93 30Q85 30 85 38Q85 30 77 30Q85 30 85 22Z"/><path class="o-tw" style="animation-delay:-0.8s" fill="#fff3b0" d="M15 63Q15 70 22 70Q15 70 15 77Q15 70 8 70Q15 70 15 63Z"/></svg>',desc:'Cincin emas mewah di sekitar avatar'},
+  fr3:{n:'Bingkai Pelangi',price:30000,cls:'fr-rb',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g class="o-spin slow"><path class="o-tw" style="animation-delay:-0s" fill="#ff3b6b" d="M50 4Q50 12 58 12Q50 12 50 20Q50 12 42 12Q50 12 50 4Z"/><path class="o-tw" style="animation-delay:-0.5s" fill="#22d47a" d="M83 61Q83 69 91 69Q83 69 83 77Q83 69 75 69Q83 69 83 61Z"/><path class="o-tw" style="animation-delay:-1s" fill="#3aa7ff" d="M17 61Q17 69 25 69Q17 69 17 77Q17 69 9 69Q17 69 17 61Z"/></g></svg>',desc:'Cincin warna-warni yang berganti warna'},
+  fr4:{n:'Bingkai Denyut',price:5000,cls:'fr-pulse',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><path class="o-hb" fill="#ff4d7d" stroke="#fff" stroke-width="2" d="M78 92C62 82 62 68 71 68C75 68 77 70 78 73C79 70 81 68 85 68C94 68 94 82 78 92Z"/><circle class="o-rip" cx="50" cy="50" r="35" fill="none" stroke="#4db8ff" stroke-width="2"/></svg>',desc:'Cincin biru yang berdenyut lembut'},
+  fr5:{n:'Bingkai Komet',price:45000,cls:'fr-comet',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g class="o-spin"><path fill="none" stroke="#46d9ff" stroke-width="3" stroke-linecap="round" opacity=".5" d="M17 36A36 36 0 0 1 50 14"/><path fill="none" stroke="#bff3ff" stroke-width="6" stroke-linecap="round" d="M34 18A36 36 0 0 1 50 14"/><circle cx="51" cy="14" r="8" fill="#fff" stroke="#46d9ff" stroke-width="3"/></g><g class="o-spin back"><circle cx="50" cy="86" r="4" fill="#fff" stroke="#8b7bff" stroke-width="2"/></g><path class="o-tw" style="animation-delay:-0.3s" fill="#bff3ff" d="M86 18Q86 24 92 24Q86 24 86 30Q86 24 80 24Q86 24 86 18Z"/><path class="o-tw" style="animation-delay:-1s" fill="#bff3ff" d="M14 69Q14 74 19 74Q14 74 14 79Q14 74 9 74Q14 74 14 69Z"/></svg>',desc:'Ekor komet berputar mengelilingi foto'},
+  fr6:{n:'Bingkai Api',price:65000,cls:'fr-fire',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(18 66) rotate(35)"><g class="o-fl" style="animation-delay:-0.00s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(31 80) rotate(18)"><g class="o-fl" style="animation-delay:-0.13s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(50 86) rotate(0)"><g class="o-fl" style="animation-delay:-0.26s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(69 80) rotate(-18)"><g class="o-fl" style="animation-delay:-0.39s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(82 66) rotate(-35)"><g class="o-fl" style="animation-delay:-0.52s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><circle class="o-rise" style="animation-delay:-0s" cx="20" cy="56" r="2.2" fill="#ffd23f"/><circle class="o-rise" style="animation-delay:-0.5s" cx="80" cy="54" r="2.2" fill="#ffd23f"/><circle class="o-rise" style="animation-delay:-0.9s" cx="30" cy="76" r="2.2" fill="#ffd23f"/><circle class="o-rise" style="animation-delay:-1.3s" cx="72" cy="74" r="2.2" fill="#ffd23f"/></svg>',desc:'Kobaran api yang berputar dan menyala'},
   fr7:{n:'Bingkai Galaksi',price:100000,cls:'fr-galaxy',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g class="o-spin slow"><circle cx="50" cy="12" r="8" fill="#ffb84d"/><ellipse cx="50" cy="12" rx="14" ry="4" fill="none" stroke="#ffe7b0" stroke-width="2.5" transform="rotate(-20 50 12)"/><circle cx="50" cy="89" r="4.5" fill="#7fe3ff"/></g><path class="o-tw" style="animation-delay:-0s" fill="#fff" d="M14 14l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/><path class="o-tw" style="animation-delay:-0.6s" fill="#fff" d="M87 24l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/><path class="o-tw" style="animation-delay:-1.1s" fill="#fff" d="M18 76l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/></svg>',desc:'Dua cincin galaksi berputar berlawanan'}
 };
 const NFX={
@@ -983,17 +985,17 @@ function promoGot(code){
   const o=h('div','sheet'),box=h('div','sc ctr'),cp=h('button','btn','Salin kode'),ok=h('button','mini ghost','Tutup');
   cp.onclick=()=>copyText(code,'Kode promo disalin');ok.onclick=()=>o.remove();ok.style.alignSelf='center';
   const cd=h('div','pcode',code);
-  box.append(h('h2',null,'Kamu dapat kode promo! 🎁'),h('div','tm shc','Diskon '+PROMO_PCT+'% untuk 1x pembelian item apa pun di Shop. Masukkan kode ini di kolom Kode promo di halaman Shop. Bisa juga kamu kasih ke teman.'),cd,cp,ok);
+  box.append(h('h2',null,'Kamu dapat kode promo!'),h('div','tm shc','Diskon '+PROMO_PCT+'% untuk 1x pembelian item apa pun di Shop. Masukkan kode ini di kolom Kode promo di halaman Shop. Bisa juga kamu kasih ke teman.'),cd,cp,ok);
   o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);
 }
 function ciCard(){
   const c=h('div','cic'),st=ciState(),hd=h('div','cih'),ht=h('div');
-  ht.append(h('b',null,'Check-in harian'),h('span',null,st.done?'Sudah check-in hari ini ✓ Kembali besok ya':(st.next>1?'Hari ke-'+st.next+' berturut-turut':'Check-in tiap hari, hadiah makin besar')));
+  ht.append(h('b',null,'Check-in harian'),h('span',null,st.done?'Sudah check-in hari ini. Kembali besok ya':(st.next>1?'Hari ke-'+st.next+' berturut-turut':'Check-in tiap hari, hadiah makin besar')));
   hd.append(ht);c.append(hd);
   const g=h('div','cig');
   CI_REWARDS.forEach((r,i)=>{
     const n=i+1,t=h('div','cid'+(n<=st.cur?' done':'')+(n===st.next?' now':'')+(n===7?' big':''));
-    t.append(h('i',null,'Hari '+n),h('b',null,n<=st.cur?'✓':'+'+rcf(r)));if(n===7)t.append(h('em',null,'+ Diskon '+PROMO_PCT+'%'));g.append(t);
+    t.append(h('i',null,'Hari '+n),h('b',null,n<=st.cur?'OK':'+'+rcf(r)));if(n===7)t.append(h('em',null,'+ Diskon '+PROMO_PCT+'%'));g.append(t);
   });
   c.append(g);
   const b=h('button','btn cib',st.done?'Sudah check-in':'Check-in sekarang · +'+rcf(CI_REWARDS[st.next-1])+' RC');
@@ -1004,7 +1006,7 @@ function ciCard(){
   c.append(b);
   c.append(h('div','tm cit','Hari ke-7 dapat kode promo diskon '+PROMO_PCT+'%. Masukkan kodenya di kolom Kode promo di halaman Shop, harga langsung terpotong.'));
   const row=h('div','cip');
-  if(me&&me.promoCode){const mc=h('button','mini ghost','🎁 '+me.promoCode+' · salin');mc.onclick=()=>copyText(me.promoCode,'Kode promo disalin');row.append(mc)}
+  if(me&&me.promoCode){const mc=h('button','mini ghost',me.promoCode+' · salin');mc.onclick=()=>copyText(me.promoCode,'Kode promo disalin');row.append(mc)}
   c.append(row);return c;
 }
 let shopPromo='',shopPromoDraft='';
@@ -1075,14 +1077,14 @@ function perkCard(id,d,kind){
   const owned=hasOwn(me,id),field=kind==='frame'?'frame':kind==='fx'?'nameFx':kind==='gelar'?'gelar':null;
   if(kind==='frame')pv.append(avatar(Object.assign({},me,{frame:id,own:[id]})));
   else if(kind==='fx'){const s=h('b',null,'Aa');applyFx(s,{nameFx:id,own:[id]});pv.append(s)}
-  else if(kind==='gelar'){pv.textContent=['💬','🤝','😎','⭐','🔥','🏆','👑'][+id.slice(2)-1]}
+  else if(kind==='gelar'){const m=h('span','gmed '+id);m.innerHTML=gIco(id);pv.append(m)}
   else if(kind==='title'){const ic=h('span');ic.style.lineHeight='0';ic.innerHTML='<svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true"><defs><linearGradient id="tgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset="1" stop-color="#ff8a00"/></linearGradient></defs><path d="M8 8h18l16 16a3 3 0 0 1 0 4L28 42a3 3 0 0 1-4 0L8 26z" fill="url(#tgl)"/><circle cx="17" cy="17" r="3.5" fill="#fff"/><path d="M21 31l9-9" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/></svg>';pv.append(ic)}
   else{const im=h('img');im.src=premStkS(id,0);im.alt=d.n;pv.append(im)}
   {const nm=h('b',null,kind==='gelar'?null:d.n);if(kind==='gelar')nm.append(gelarTag(id));t.append(nm,h('span',null,d.desc))}
   if(!owned){b.textContent='Beli';t.append(priceTag(d.price));b.onclick=()=>buyConfirm({id,title:d.n,price:d.price})}
   else if(field){const on=me[field]===id;b.textContent=on?'Lepas':'Pakai';if(on)b.classList.add('ghost');b.onclick=()=>equip(field,on?'':id)}
   else if(kind==='title'){b.textContent=me.title?'Ubah':'Atur';b.onclick=titleSheet}
-  else{b.textContent='Dimiliki ✓';b.classList.add('ghost');b.disabled=true}
+  else{b.textContent='Dimiliki';b.classList.add('ghost');b.disabled=true}
   c.append(pv,t,b);return c;
 }
 function titleSheet(){
@@ -1111,7 +1113,7 @@ function buyConfirm(it){
   box.append(ok,no,err);
   no.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
   ok.onclick=async()=>{ok.disabled=true;no.disabled=true;err.textContent='';
-    try{if(it.days)await buyVip(it,promo);else await buyItem(it,promo);if(promo){shopPromo='';shopPromoDraft=''}o.remove();toast(it.days?'Berhasil! '+it.title+' aktif':'Berhasil! '+it.title+' jadi milikmu ✨')}
+    try{if(it.days)await buyVip(it,promo);else await buyItem(it,promo);if(promo){shopPromo='';shopPromoDraft=''}o.remove();toast(it.days?'Berhasil! '+it.title+' aktif':'Berhasil! '+it.title+' jadi milikmu')}
     catch(e){if(promo&&/sudah dipakai|tidak ditemukan/.test(e.message||'')){shopPromo='';o.remove();fillBody()}err.textContent=e.code==='permission-denied'?'Pembelian ditolak. Cek jam perangkat dan pastikan firestore.rules terbaru sudah dipublish':(e.message||'Gagal membeli');ok.disabled=false;no.disabled=false}};
   o.append(box);document.body.append(o);
 }
