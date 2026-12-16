@@ -1083,3 +1083,23 @@ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 -12px 24px rgba(255,2
 .sc.lgx .btn{box-shadow:0 8px 22px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4)}
 .pfp.lgx{background:radial-gradient(90% 50% at 15% 0%,rgba(122,44,240,.22),transparent 60%),radial-gradient(80% 50% at 100% 100%,rgba(10,160,255,.2),transparent 60%),var(--base)}
 .pfp.lgx .cic{background:linear-gradient(150deg,var(--lg-tint2),transparent 60%),var(--lg-tint);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:0;box-shadow:var(--lg-sh),inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 1px var(--lg-rim2)}
+.pfp.lgx .shcat{background:var(--lg-tint);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--lg-rim2)}
+.pfp.lgx .shcat.on{background:var(--lg-sel);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--lg-rim1)}
+.bangate{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;background:radial-gradient(80% 50% at 20% 0%,rgba(255,90,95,.3),transparent 60%),radial-gradient(70% 50% at 90% 100%,rgba(122,44,240,.28),transparent 60%),var(--base);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+.bgc{position:relative;width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px;padding:22px 18px;border-radius:34px;text-align:center;background:linear-gradient(150deg,var(--lg-tint2),transparent 60%),var(--lg-tint);-webkit-backdrop-filter:blur(36px) saturate(190%);backdrop-filter:blur(36px) saturate(190%);box-shadow:var(--lg-sh),inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px var(--lg-rim2);animation:up .35s cubic-bezier(.34,1.4,.64,1) both}
+.bgc h2{margin:0}
+.bgi{display:grid;place-items:center}
+.bgr{font-weight:600}
+.bgf{display:flex;flex-direction:column;gap:10px}
+.bgf textarea.fld{resize:vertical;min-height:90px;font:inherit}
+:root[data-lite] .sheet.lgx{-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-lite] .sc.lgx,:root[data-lite] .bgc{background:var(--lg-solid)}
+:root[data-lite] .cpc,:root[data-lite] .cdb,:root[data-lite] .cdrop,:root[data-lite] .pfp.lgx .cic{background:var(--lg-solid)}
+:root[data-lite] .cnh svg{animation:none}
+@media (prefers-reduced-motion:reduce){.cnh svg,.bgc{animation:none}}
+
+/* Layar ban: kartu tinjauan selalu terlihat penuh di atas, tidak terpotong di layar kecil */
+.bangate{align-items:flex-start;height:100vh;height:100dvh;overscroll-behavior:contain;touch-action:pan-y;padding:max(18px,env(safe-area-inset-top,0px)) 16px max(18px,env(safe-area-inset-bottom,0px))}
+.bgc{margin:auto;gap:10px;padding:18px 16px}
+.bgf textarea.fld{min-height:76px}
+.bgc .btn{position:sticky;bottom:0}
