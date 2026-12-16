@@ -1038,3 +1038,13 @@ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 -12px 24px rgba(255,2
 :root[data-style="neo"] .av{border:3px solid #111}
 :root[data-style="neo"] .fld{background:#fff!important}
 :root[data-style="neo"] .sc{background:#fff4d6!important}
+
+.role{margin-left:auto;align-self:center;flex:none;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:800;color:#111;background:#d7dee3}
+.role.owner{background:#ffd23f}.role.vip{background:#c4a1ff}
+:root[data-style="neo"] :is(.rzp,.rza,.rzb .rzi,.cp input,.cp .cm,.rbar,.cmenu){background:#fff!important;border:3px solid #111!important;border-radius:10px!important;box-shadow:4px 4px 0 #111!important;color:#111!important}
+:root[data-style="neo"] :is(.rzp,.rza,.rzb .rzi,.rbar,.cmenu)::before,:root[data-style="neo"] :is(.rzp,.rza,.rzb .rzi,.rbar,.cmenu)::after{display:none!important}
+:root[data-style="neo"] .rzp{background:#ffe14d!important}:root[data-style="neo"] .rzp *,:root[data-style="neo"] .rzb .rzi *{color:#111!important}
+:root[data-style="neo"] .rzb{background:none!important;border:0!important;box-shadow:none!important}
+:root[data-style="neo"] .rzb .rzi{background:#7df9ff!important}
+:root[data-style="neo"] .cp input::placeholder{color:#555}
+:root[data-style="neo"] .role{border:2px solid #111}
