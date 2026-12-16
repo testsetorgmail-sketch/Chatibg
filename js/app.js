@@ -1170,14 +1170,14 @@ async function unban(id){
 }
 function banGate(){
   const old=document.getElementById('bangate');
-  if(!me||!me.banned){if(old){if(old._stop)old._stop();old.remove()}return}
+  if(!me||!me.banned){if(old){if(old._stop)old._stop();old.remove();document.body.style.overflow=''}return}
   if(old){const r=old.querySelector('.bgr');if(r)r.textContent=me.banReason?'Alasan: '+me.banReason:'';return}
   const o=h('div','bangate lgx'),box=h('div','bgc lgx'),ic=h('div','bgi'),ttl=h('h2',null,'Akunmu di-ban'),rs=h('div','bgr',me.banReason?'Alasan: '+me.banReason:''),
-    info=h('div','tm','Kalau kamu merasa ini keliru, ajukan tinjauan. Tulis alasanmu dan lampirkan foto bukti. Hanya Owner yang bisa menyetujui.'),
+    info=h('div','tm','Merasa keliru? Ajukan tinjauan: tulis alasan dan lampirkan foto bukti. Hanya Owner yang bisa menyetujui.'),
     why=h('textarea','fld'),fi=h('input'),pick=h('button','cdrop','Ketuk untuk melampirkan foto bukti'),prev=h('img'),send=h('button','btn','Kirim tinjauan'),err=h('div','err'),hist=h('div','chs'),form=h('div','bgf');
-  o.id='bangate';
-  ic.innerHTML='<svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#ff5a5f" stroke-width="4"/><path d="M11 37L37 11" stroke="#ff5a5f" stroke-width="4" stroke-linecap="round"/></svg>';
-  why.placeholder='Jelaskan alasan kamu, minimal 10 huruf';why.maxLength=500;why.rows=4;
+  o.id='bangate';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');document.body.style.overflow='hidden';
+  ic.innerHTML='<svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#ff5a5f" stroke-width="4"/><path d="M11 37L37 11" stroke="#ff5a5f" stroke-width="4" stroke-linecap="round"/></svg>';
+  why.placeholder='Jelaskan alasan kamu, minimal 10 huruf';why.maxLength=500;why.rows=3;
   fi.type='file';fi.accept='image/*';fi.hidden=true;prev.hidden=true;prev.alt='Foto bukti';prev.style.cssText='max-width:100%;max-height:200px;align-self:center;border-radius:14px';
   let proof='',pending=false;pick.type='button';pick.onclick=()=>fi.click();
   fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;err.textContent='';try{proof=await proofData(f);prev.src=proof;prev.hidden=false;pick.textContent='Ganti foto bukti'}catch(e){err.textContent=e.message}};
@@ -1192,7 +1192,7 @@ function banGate(){
     send.disabled=false;
   };
   form.append(why,pick,fi,prev,send);
-  box.append(ic,ttl,rs,info,form,err,hist);o.append(box);document.body.append(o);
+  box.append(ic,ttl,rs,info,form,err,hist);o.append(box);document.body.append(o);o.scrollTop=0;
   const RV={pending:'Menunggu keputusan Owner',approved:'Disetujui',rejected:'Ditolak'};
   try{
     o._stop=db.collection('reviews').where('uid','==',uid).onSnapshot(q=>{
