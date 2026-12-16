@@ -988,3 +988,21 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 @keyframes oRise{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(.3)}}
 @keyframes oRip{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.4)}}
 @media (prefers-reduced-motion:reduce){.gmed .gic,.o-bob,.o-zap,.o-rise,.o-rip{animation:none!important}}
+
+/* ===== Halaman masuk: liquid glass ===== */
+.lgwrap{position:relative;flex:1;height:100%;min-height:0;overflow:hidden auto;isolation:isolate}
+.lgb{position:fixed;z-index:-1;border-radius:50%;filter:blur(8px);pointer-events:none;animation:lgdrift 14s ease-in-out infinite alternate}
+.lgb.b1{width:280px;height:280px;top:-60px;left:-80px;background:linear-gradient(135deg,#34f5a4,#0ea5a0)}
+.lgb.b2{width:240px;height:240px;top:36%;right:-90px;background:linear-gradient(135deg,#60a5fa,#1877f2);animation-delay:-5s}
+.lgb.b3{width:220px;height:220px;bottom:-60px;left:8%;background:linear-gradient(135deg,#c4b5fd,#f9a8d4);animation-delay:-9s}
+@keyframes lgdrift{to{transform:translate(28px,36px) scale(1.12)}}
+.form.lgcard{max-width:420px;margin:24px auto;width:calc(100% - 28px);padding:30px 22px;border-radius:36px;border:1px solid rgba(255,255,255,.5);
+background:linear-gradient(145deg,var(--lg-tint),rgba(255,255,255,.08));
+-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+box-shadow:inset 0 1.5px 1px rgba(255,255,255,.75),inset 0 -12px 24px rgba(255,255,255,.08),0 24px 60px rgba(0,40,30,.22)}
+.lgcard .fld{border-radius:18px;box-shadow:inset 0 2px 8px rgba(0,0,0,.08)}
+.lgcard .gbtn,.lgcard .btn{margin:0 auto;width:100%;max-width:none;min-height:50px;border-radius:999px;border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 8px 20px rgba(0,0,0,.14)}
+.lgcard .gbtn{background:rgba(255,255,255,.82)}
+.gbtn.fbtn,.lgcard .gbtn.fbtn{background:linear-gradient(180deg,#3b91ff,#1369e0);color:#fff}
+:root[data-theme="dark"] .form.lgcard{border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.5);background:linear-gradient(145deg,rgba(40,52,60,.5),rgba(10,16,22,.35))}
+@media (prefers-reduced-motion:reduce){.lgb{animation:none}}
