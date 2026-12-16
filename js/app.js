@@ -209,9 +209,9 @@ function startEdit(m){
   editing=m;replyTo=null;
   const e=$('#rpb'),i=$('#msgin');if(!e||!i)return;
   const x=h('button','rpx'),box=h('div','rpm');x.append(ico('close'));
-  x.onclick=()=>{editing=null;e.hidden=true;e.textContent='';i.value=''};
+  x.onclick=()=>{editing=null;e.hidden=true;e.textContent='';i.value='';i.dispatchEvent(new Event('rsync'))};
   box.append(h('div','qn','Edit pesan'),h('div','qx',String(m.text).slice(0,100)));
-  e.textContent='';e.append(box,x);e.hidden=false;i.value=m.text;i.focus();
+  e.textContent='';e.append(box,x);e.hidden=false;i.value=m.text;i.dispatchEvent(new Event('rsync'));i.focus();
 }
 function delLocal(m){hid[m.id]=1;try{localStorage.setItem('rc_hid',JSON.stringify(hid))}catch(e){}msgs=msgs.filter(x=>x.id!==m.id);render();toast('Pesan dihapus dari perangkatmu')}
 async function delAll(m){
@@ -1519,7 +1519,7 @@ function selectMsg(m,b){
   if(sel)exitSel();
   sel={m,el:b};b.classList.add('sel');
   const hd=document.querySelector('.ch');
-  if(hd){hd._orig=[...hd.childNodes];hd.textContent='';const bk=h('button','bk');bk.append(ico('back'));bk.onclick=exitSel;hd.append(bk,h('div','nm','1 dipilih'))}
+  if(hd){hd._orig=[...hd.childNodes];hd.textContent='';const bk=ib('back','bk');bk.onclick=exitSel;hd.append(bk,h('div','nm','1 dipilih'))}
   const ok=armer(),bg=h('div','ctxbg'),box=h('div','ctx'),bar=h('div','rbar'),menu=h('div','cmenu');
   bg.onclick=()=>{if(ok())exitSel()};
   const mineR=(m.reactions||{})[uid];
@@ -1622,30 +1622,36 @@ function addContact(){
   inp.oninput=draw;cl.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
   box.append(h('h2',null,'Tambah kontak'),inp,res,cl);o.append(box);document.body.append(o);draw();inp.focus();
 }
+let chRO=null;
 function buildChat(){
   screen='chat:'+openChat;app.textContent='';replyTo=null;sel=null;editing=null;chatQ='';mentSet={};document.querySelectorAll('.ctx,.ctxbg,.ctxg').forEach(e=>e.remove());
-  const info=chatInfo(openChat),hd=h('div','ch'),bk=h('button','bk');bk.append(ico('back'));
+  const info=chatInfo(openChat),hd=h('div','ch'),bk=ib('back','bk');
   bk.onclick=()=>{reads[openChat]=Date.now();saveReads();typStop();openChat=null;render()};
   const nm=h('div');nm.id='chnm';const sub=h('div','tm');sub.id='chsub';setSub(sub,info);nm.append(nameEl(info),sub);
-  const hav=avatar(info);hav.style.cursor='pointer';nm.style.cursor='pointer';hav.onclick=nm.onclick=()=>openInfo(openChat);
-  hd.append(bk,hav,nm);hd.classList.add('ci-top');
-  if(info.other){const cb=ib('phone'),vb=ib('video');cb.onclick=()=>startCall(info.other);vb.onclick=()=>startCall(info.other,true);hd.append(vb,cb)}
+  const hav=avatar(info),pl=h('div','rzp');pl.style.cursor='pointer';pl.onclick=()=>openInfo(openChat);pl.append(hav,nm);
+  hd.append(bk,pl);hd.classList.add('ci-top','rzf');
+  if(info.other){const cb=ib('phone'),vb=ib('video'),cap=h('div','rza');cb.onclick=()=>startCall(info.other);vb.onclick=()=>startCall(info.other,true);cap.append(vb,cb);hd.append(cap)}
   const mb=ib('more');mb.onclick=()=>chatMenu(mb);hd.append(mb);
   const ms=h('div');ms.id='ms';const typ=h('div','typ');typ.id='typ';typ.hidden=true;
   const cp=h('div','cp'),inp=h('input'),sd=h('button');sd.append(ico('send'));inp.placeholder='Ketik pesan';inp.maxLength=1000;inp.autocomplete='off';
-  const send=()=>{const text=inp.value.trim();if(!text)return;if(!gCan('text'))return;if(info.other&&blocked.includes(info.other)){toast('Kamu memblokir kontak ini. Buka blokir lewat profilnya.');return}inp.value='';cm.hidden=false;clearTimeout(typOff);typSend(false);inp.focus();
+  const send=()=>{const text=inp.value.trim();if(!text)return;if(!gCan('text'))return;if(info.other&&blocked.includes(info.other)){toast('Kamu memblokir kontak ini. Buka blokir lewat profilnya.');return}inp.value='';syncR();clearTimeout(typOff);typSend(false);inp.focus();
     if(editing){const em=editing;editing=null;const r=$('#rpb');if(r){r.hidden=true;r.textContent=''}if(text!==em.text)db.collection('msgs').doc(em.id).update({text,edited:true}).catch(e=>toast('Gagal mengedit: '+(e.code||'error')));return}
     const ment=Object.keys(mentSet).filter(n=>text.includes('@'+n)).map(n=>mentSet[n]).slice(0,10);mentSet={};const mb2=$('#mnl');if(mb2)mb2.hidden=true;
     sendSnd();db.collection('msgs').add(withReply(Object.assign({chat:openChat,from:uid,text,ts:Date.now()},ment.length?{mentions:ment}:{}))).catch(e=>{inp.value=text;const u=$('#up');if(u){u.hidden=false;u.textContent='Pesan gagal terkirim: '+(e.code||e.message);setTimeout(()=>{u.hidden=true},7000)}})};
   sd.onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
-  inp.oninput=()=>{cm.hidden=!!inp.value.trim();clearTimeout(typOff);if(inp.value.trim()){typSend(true);typOff=setTimeout(()=>typSend(false),4000)}else typSend(false);mentCheck(inp)};
+  inp.oninput=()=>{syncR();clearTimeout(typOff);if(inp.value.trim()){typSend(true);typOff=setTimeout(()=>typSend(false),4000)}else typSend(false);mentCheck(inp)};
   const at=h('button','at'),fi=h('input'),up=h('div','up');fi.type='file';fi.accept='image/*,video/*';fi.hidden=true;up.id='up';up.hidden=true;
-  at.append(ico('clip'));at.onclick=()=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}attachMenu(fi,at)};fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)mediaPreview(f)};
+  at.append(ico('plus'));at.onclick=()=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}attachMenu(fi,at)};fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)mediaPreview(f)};
   const mc=h('button','mc');mc.append(ico('mic'));mc.onclick=e=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}if(!gCan('media'))return;startVN(e)};
   const cm=h('button','cm');cm.type='button';cm.append(ico('camera'));cm.onclick=()=>{if(blockedChat(openChat)){toast('Kamu memblokir kontak ini');return}if(!gCan('media'))return;openCamera(f=>mediaPreview(f))};inp.id='msgin';
   const rpb=h('div','rpb');rpb.id='rpb';rpb.hidden=true;
-  cp.classList.add('ci-bot');ms.classList.add('ci-mid');const em=h('button','em');em.type='button';em.append(ico('smile'));em.onclick=()=>{if(window.EIOS){inp.blur();if(!EIOS.picker(inp,cp,{stickers:stickerPane}))inp.focus()}};inp.addEventListener('focus',()=>{if(window.EIOS)EIOS.close()});cp.append(at,inp,cm,em,mc,sd,fi);const pinb=h('div','pinb');pinb.id='pinb';pinb.hidden=true;const mnl=h('div','mnl');mnl.id='mnl';mnl.hidden=true;
-  app.append(hd,pinb,ms,typ,up,rpb,mnl,cp);fillMsgs(true);paintPin();gPaint();
+  cp.classList.add('ci-bot');ms.classList.add('ci-mid');const em=h('button','em');em.type='button';em.append(ico('smile'));em.onclick=()=>{if(window.EIOS){inp.blur();if(!EIOS.picker(inp,cp,{stickers:stickerPane}))inp.focus()}};inp.addEventListener('focus',()=>{if(window.EIOS)EIOS.close()});const cpi=h('div','rzi');cpi.append(inp,cm,em);cp.append(at,cpi,mc,sd,fi);const syncR=()=>{const v=!!inp.value.trim();sd.hidden=!v;mc.hidden=v;cm.hidden=v};inp.addEventListener('rsync',syncR);syncR();const pinb=h('div','pinb');pinb.id='pinb';pinb.hidden=true;const mnl=h('div','mnl');mnl.id='mnl';mnl.hidden=true;
+  const topEl=h('div','rzt'),botEl=h('div','rzb');topEl.append(hd,pinb);botEl.append(typ,up,rpb,mnl,cp);ms.classList.add('rzo');
+  app.append(ms,topEl,botEl);
+  if(chRO){chRO.disconnect();chRO=null}
+  if(window.ResizeObserver){let stick=true;ms.addEventListener('scroll',()=>{stick=ms.scrollHeight-ms.scrollTop-ms.clientHeight<140},{passive:true});
+    chRO=new ResizeObserver(()=>{app.style.setProperty('--rzt',topEl.offsetHeight+'px');app.style.setProperty('--rzb',botEl.offsetHeight+'px');if(stick)ms.scrollTop=ms.scrollHeight});chRO.observe(topEl);chRO.observe(botEl)}
+  fillMsgs(true);paintPin();gPaint();
 }
 function pv(m){return m.del?'🚫 Pesan dihapus':m.type==='chinv'?'📢 '+(m.adm?'Undangan admin saluran':'Undangan saluran'):m.type==='sticker'?'🏷️ Stiker':m.type==='poll'?'📊 '+String(m.text||'').slice(0,40):m.type==='loc'?'📍 Lokasi':m.type==='contact'?'👤 Kontak: '+String(m.cname||'').slice(0,30):m.type==='file'?'📎 '+String(m.name||'Dokumen').slice(0,40):m.once&&m.type==='image'?'📷 Foto sekali lihat':m.once&&m.type==='video'?'🎥 Video sekali lihat':m.type==='image'?'📷 '+(m.text?String(m.text).slice(0,40):'Foto'):m.type==='video'?'🎥 '+(m.text?String(m.text).slice(0,40):'Video'):m.type==='audio'?'🎤 Pesan suara':m.text}
 function safeUrl(u){return typeof u==='string'&&(/^https:\/\/res\.cloudinary\.com\//.test(u)||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u))}
