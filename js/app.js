@@ -153,115 +153,6 @@ function syncBlk(){
   if(mine===pub||mine===lastBlk)return;lastBlk=mine;
   db.doc('users/'+uid).set({blk:blocked},{merge:true}).catch(()=>{lastBlk=''});
 }
-funOwn(u,'ttl'))return null;const t=h('span','ttlp',u.title.trim().slice(0,20));return t}
-function vipOn(u){return !!(u&&u.vipUntil>Date.now())}
-function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&(u.vip||vipOn(u))?'vip':'')}
-const SEALP="M12.0 0.6L12.4 0.7L12.7 0.9L13.1 1.3L13.3 1.8L13.6 2.0L14.0 2.2L14.3 2.2L14.7 2.0L15.1 1.7L15.6 1.5L16.0 1.4L16.4 1.5L16.7 1.7L16.9 2.0L17.1 2.5L17.2 3.1L17.3 3.4L17.6 3.7L17.9 3.8L18.3 3.8L18.8 3.7L19.3 3.6L19.7 3.7L20.1 3.9L20.3 4.3L20.4 4.7L20.3 5.2L20.2 5.7L20.2 6.1L20.3 6.4L20.6 6.7L20.9 6.8L21.5 6.9L22.0 7.1L22.3 7.3L22.5 7.6L22.6 8.0L22.5 8.4L22.3 8.9L22.0 9.3L21.8 9.7L21.8 10.0L22.0 10.4L22.2 10.7L22.7 10.9L23.1 11.3L23.3 11.6L23.4 12.0L23.3 12.4L23.1 12.7L22.7 13.1L22.2 13.3L22.0 13.6L21.8 14.0L21.8 14.3L22.0 14.7L22.3 15.1L22.5 15.6L22.6 16.0L22.5 16.4L22.3 16.7L22.0 16.9L21.5 17.1L20.9 17.2L20.6 17.3L20.3 17.6L20.2 17.9L20.2 18.3L20.3 18.8L20.4 19.3L20.3 19.7L20.1 20.1L19.7 20.3L19.3 20.4L18.8 20.3L18.3 20.2L17.9 20.2L17.6 20.3L17.3 20.6L17.2 20.9L17.1 21.5L16.9 22.0L16.7 22.3L16.4 22.5L16.0 22.6L15.6 22.5L15.1 22.3L14.7 22.0L14.3 21.8L14.0 21.8L13.6 22.0L13.3 22.2L13.1 22.7L12.7 23.1L12.4 23.3L12.0 23.4L11.6 23.3L11.3 23.1L10.9 22.7L10.7 22.2L10.4 22.0L10.0 21.8L9.7 21.8L9.3 22.0L8.9 22.3L8.4 22.5L8.0 22.6L7.6 22.5L7.3 22.3L7.1 22.0L6.9 21.5L6.8 20.9L6.7 20.6L6.4 20.3L6.1 20.2L5.7 20.2L5.2 20.3L4.7 20.4L4.3 20.3L3.9 20.1L3.7 19.7L3.6 19.3L3.7 18.8L3.8 18.3L3.8 17.9L3.7 17.6L3.4 17.3L3.1 17.2L2.5 17.1L2.0 16.9L1.7 16.7L1.5 16.4L1.4 16.0L1.5 15.6L1.7 15.1L2.0 14.7L2.2 14.3L2.2 14.0L2.0 13.6L1.8 13.3L1.3 13.1L0.9 12.7L0.7 12.4L0.6 12.0L0.7 11.6L0.9 11.3L1.3 10.9L1.8 10.7L2.0 10.4L2.2 10.0L2.2 9.7L2.0 9.3L1.7 8.9L1.5 8.4L1.4 8.0L1.5 7.6L1.7 7.3L2.0 7.1L2.5 6.9L3.1 6.8L3.4 6.7L3.7 6.4L3.8 6.1L3.8 5.7L3.7 5.2L3.6 4.7L3.7 4.3L3.9 3.9L4.3 3.7L4.7 3.6L5.2 3.7L5.7 3.8L6.1 3.8L6.4 3.7L6.7 3.4L6.8 3.1L6.9 2.5L7.1 2.0L7.3 1.7L7.6 1.5L8.0 1.4L8.4 1.5L8.9 1.7L9.3 2.0L9.7 2.2L10.0 2.2L10.4 2.0L10.7 1.8L10.9 1.3L11.3 0.9L11.6 0.7Z";let SG=0;
-function sealSvg(k,sz){
-  const id='sg'+(++SG),c=k==='owner'?['#c58bff','#7a2cf0']:['#3aa7ff','#0a62ff'];
-  return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" aria-hidden="true"><defs><path id="'+id+'p" d="'+SEALP+'"/><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient><linearGradient id="'+id+'s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="'+id+'c"><use href="#'+id+'p"/></clipPath></defs><use href="#'+id+'p" fill="url(#'+id+')"/><path d="M5.6 12.1L10 16.5L18.4 7.6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><g clip-path="url(#'+id+'c)"><g><animateTransform attributeName="transform" type="translate" values="0 -26;0 26;0 26" keyTimes="0;.5;1" dur="3.2s" repeatCount="indefinite"/><rect x="-12" y="9" width="48" height="6" fill="url(#'+id+'s)" transform="rotate(-24 12 12)"/></g></g></svg>';
-}
-function badgeText(k){return k==='owner'?'Verified':'VIP'}
-function badgeHtml(k){return sealSvg(k==='owner'?'owner':'vip',22)+'<span>'+badgeText(k)+'</span>'}
-function setVipb(el,k){el.className='vipb vb'+(k==='owner'?' ow2':'');el.innerHTML=badgeHtml(k)}
-function vipTag(u){
-  const k=badgeOf(u),b=h('span','vipm');
-  b.innerHTML=sealSvg(k,'1.15em');
-  b.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none;font-size:inherit;filter:drop-shadow(0 1px 4px '+(k==='owner'?'rgba(122,44,240,.5)':'rgba(10,98,255,.5)')+')';
-  b.title=k==='owner'?'Verified':'VIP';b.setAttribute('aria-label',b.title);return b;
-}
-function nameEl(u,cls,noTitle){const e=h('div',cls||'nm',u.name);applyFx(e,u);if(badgeOf(u))e.append(vipTag(u));if(!noTitle){const t=titleTag(u);if(t)e.append(t)}return e}
-async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
-function typSend(on){
-  if(lite||!db||!openChat)return;
-  const now=Date.now();
-  if(on){if(now-lastTypW<3000)return;lastTypW=now}else{if(!lastTypW)return;lastTypW=0}
-  db.doc('typing/'+uid).set({chat:openChat,typing:on,n:now}).catch(typErr);
-}
-function typStop(){
-  clearTimeout(typTimer);clearTimeout(typOff);
-  if(lastTypW&&db&&uid){db.doc('typing/'+uid).set({chat:typChat||'',typing:false,n:Date.now()}).catch(()=>{});lastTypW=0}
-  if(typUnsub){typUnsub();typUnsub=null}typChat=null;typSeen={};
-}
-function typListen(){
-  if(typUnsub&&typChat===openChat)return;
-  typStop();if(!openChat||!db||lite)return;
-  typChat=openChat;
-  typUnsub=db.collection('typing').where('chat','==',openChat).onSnapshot(sn=>{
-    sn.docChanges().forEach(c=>{
-      const d=c.doc.data(),id=c.doc.id;if(id===uid)return;
-      if(c.type==='removed'||!d.typing||Date.now()-(d.n||0)>10000)delete typSeen[id];else typSeen[id]=Date.now();
-    });
-    typPaint();
-  },typErr);
-}
-function typPaint(){
-  const el=$('#typ');if(!el)return;
-  const now=Date.now(),ids=Object.keys(typSeen).filter(i=>now-typSeen[i]<5000);
-  if(!ids.length){el.hidden=true;el.dataset.k='';return}
-  const info=chatInfo(openChat),names=ids.map(i=>(users[i]||{}).name||'Pengguna'),k=info.group?names.join('|'):'dm';
-  if(el.dataset.k!==k||el.hidden){
-    el.textContent='';
-    if(info.group)el.append(h('span','typn',names.length>2?names[0]+' dan '+(names.length-1)+' lainnya':names.join(' dan ')));
-    const b=h('span','typb');for(let i=0;i<3;i++)b.append(h('i'));el.append(b);
-    el.dataset.k=k;el.hidden=false;
-  }
-  clearTimeout(typTimer);typTimer=setTimeout(typPaint,1000);
-}
-
-function visMsg(m){if(hid[m.id])return false;if(S.autoClean&&m.ts&&Date.now()-m.ts>(S.autoMs||604800000))return false;if(m.exp&&m.exp<Date.now())return false;if(blocked.length&&m.from!==uid&&blocked.includes(m.from)&&isDm(m.chat))return false;return true}
-function refilter(){msgs=rawMsgs.filter(visMsg)}
-function blockedChat(c){const i=chatInfo(c);return !!(i.other&&blocked.includes(i.other))}
-function savePins(next){pins=next;fillBody();return db.doc('contacts/'+uid).set({list:Array.from(new Set(myC)),pins},{merge:true}).catch(()=>toast('Gagal menyimpan sematan'))}
-function saveBlocked(next){blocked=next;refilter();render();syncBlk();return db.doc('contacts/'+uid).set({list:Array.from(new Set(myC)),blocked},{merge:true}).catch(()=>toast('Gagal menyimpan blokir'))}
-/* ===== Online dan terakhir dilihat ===== */
-function seenTxt(ts){const d=new Date(ts),n=new Date(),y=new Date(n.getTime()-864e5),t=d.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}).replace(':','.');return d.toDateString()===n.toDateString()?'hari ini pukul '+t:d.toDateString()===y.toDateString()?'kemarin pukul '+t:d.toLocaleDateString(LOC(),{day:'numeric',month:'short'})+' pukul '+t}
-function presence(u){if(!u||u.hideSeen||!u.seen)return '';return u.on!==false&&Date.now()-u.seen<150000?'online':'terakhir dilihat '+seenTxt(u.seen)}
-function setSub(el,info){const p=info.other?presence(users[info.other]):'';el.textContent=p||info.about||'';el.classList.toggle('onl',p==='online')}
-function pingSeen(force,off){
-  if(lite||!db||!uid||!me||me.hideSeen)return;
-  const vis=document.visibilityState==='visible';
-  if(!vis&&!off)return;
-  const n=Date.now();if(!off&&n-lastSeenW<(force?5000:55000))return;
-  lastSeenW=n;
-  db.doc('users/'+uid).update({seen:n,on:!off&&vis}).catch(()=>{});
-}
-function baseKey(u){const c=Object.assign({},u);delete c.seen;delete c.on;return JSON.stringify(c)}
-function sameBase(a,b){const ka=Object.keys(a),kb=Object.keys(b);if(ka.length!==kb.length)return false;return ka.every(k=>b[k]&&baseKey(a[k])===baseKey(b[k]))}
-function startTick(){setInterval(()=>{if(!ready)return;const n=rawMsgs.filter(visMsg);if(n.length!==msgs.length){msgs=n;render()}if(openChat){const sb=$('#chsub');if(sb)setSub(sb,chatInfo(openChat))}pingSeen()},30000)}
-document.addEventListener('visibilitychange',()=>{pingSeen(true,document.visibilityState!=='visible');if(document.visibilityState==='visible')markRead()});
-window.addEventListener('pagehide',()=>pingSeen(true,true));
-/* ===== Info chat bersama: pesan tersemat dan pesan sementara ===== */
-function ttlName(t){return t>=604800000?'7 hari':t>=86400000?'24 jam':Math.round(t/3600000)+' jam'}
-/* ===== Centang pesan: abu = terkirim, ungu = dibaca, satu = diblokir ===== */
-let rdAt=0,lastBlk='';
-function tickState(info,ts){
-  if(!info||info.group||!info.other)return'd';
-  const o=users[info.other];
-  if(o&&Array.isArray(o.blk)&&o.blk.includes(uid))return's';
-  const rd=cx&&cx.rd&&cx.rd[info.other];
-  return rd&&rd>=ts?'r':'d';
-}
-function tickPaint(tk,info){
-  const st=tickState(info,+tk.dataset.ts);
-  tk.textContent=st==='s'?' ✓':' ✓✓';tk.className='tk'+(st==='r'?' rd':'');
-  tk.style.color=st==='r'?'#c77dff':'';tk.style.fontWeight=st==='r'?'700':'';tk.style.opacity=st==='r'?'1':'';
-}
-function paintTicks(){const ms=$('#ms');if(!ms||!openChat)return;const info=chatInfo(openChat);ms.querySelectorAll('.tk').forEach(t=>tickPaint(t,info))}
-function markRead(){
-  if(!openChat||!db||!uid||document.visibilityState!=='visible'||(me&&me.hideSeen))return;
-  const info=chatInfo(openChat);if(info.group||!info.other||blocked.includes(info.other))return;
-  let last=0;msgs.forEach(m=>{if(m.chat===openChat&&m.from!==uid&&(m.ts||0)>last)last=m.ts});
-  if(!last||(cx&&cx.rd&&cx.rd[uid]>=last))return;
-  const now=Date.now();if(now-rdAt<1500)return;rdAt=now;
-  db.doc('chatx/'+openChat).set({rd:{[uid]:now}},{merge:true}).catch(()=>{});
-}
-function syncBlk(){
-  if(!me||!db||!uid)return;
-  const mine=JSON.stringify(blocked.slice().sort()),pub=JSON.stringify((Array.isArray(me.blk)?me.blk:[]).slice().sort());
-  if(mine===pub||mine===lastBlk)return;lastBlk=mine;
-  db.doc('users/'+uid).set({blk:blocked},{merge:true}).catch(()=>{lastBlk=''});
-}
 function cxListen(){
   if(cxUn&&cxChat===openChat)return;
   cxStop();if(!openChat||!db)return;
@@ -1953,6 +1844,7 @@ function whoosh(t0,vol){
 }
 function sendSnd(){whoosh(0,.5)}
 const notifAu=new Audio('sfx/pesan.mp3');notifAu.preload='auto';
+document.addEventListener('pointerdown',()=>{notifAu.muted=true;const p=notifAu.play();if(p)p.then(()=>{notifAu.pause();notifAu.currentTime=0;notifAu.muted=false}).catch(()=>{notifAu.muted=false})},{once:true,capture:true});
 function beep(){
   const ting=()=>{bell(1318.5,0,.28);bell(1760,.12,.24);bell(1568,.24,.22)};
   try{notifAu.currentTime=0;const p=notifAu.play();if(p)p.catch(ting)}catch(e){ting()}
