@@ -759,7 +759,11 @@ const RC_START=5000,WA_BUY='https://wa.me/6283891486330';
 const FRAMES={
   fr1:{n:'Bingkai Neon',price:15000,cls:'fr-neon',desc:'Cincin hijau neon bercahaya di fotomu'},
   fr2:{n:'Bingkai Emas',price:20000,cls:'fr-gold',desc:'Cincin emas mewah di sekitar avatar'},
-  fr3:{n:'Bingkai Pelangi',price:30000,cls:'fr-rb',desc:'Cincin warna-warni yang berganti warna'}
+  fr3:{n:'Bingkai Pelangi',price:30000,cls:'fr-rb',desc:'Cincin warna-warni yang berganti warna'},
+  fr4:{n:'Bingkai Denyut',price:5000,cls:'fr-pulse',desc:'Cincin biru yang berdenyut lembut'},
+  fr5:{n:'Bingkai Komet',price:45000,cls:'fr-comet',desc:'Ekor komet berputar mengelilingi foto'},
+  fr6:{n:'Bingkai Api',price:65000,cls:'fr-fire',desc:'Kobaran api yang berputar dan menyala'},
+  fr7:{n:'Bingkai Galaksi',price:100000,cls:'fr-galaxy',desc:'Dua cincin galaksi berputar berlawanan'}
 };
 const NFX={
   nx1:{n:'Nama Neon',price:10000,cls:'nx-neon',desc:'Namamu menyala hijau neon'},
@@ -1016,6 +1020,7 @@ function priceTag(p){
   else e.append(h('b',null,rcf(p)+' RC'));
   return e;
 }
+let shopCat='vip';
 function buildShop(p){
   const w=h('div','shop');
   const hd=h('div','shh'),ht=h('div');ht.append(h('b',null,'RafChat Shop'),h('span',null,'Tukar coin dengan item spesial'));hd.append(shopLogo(54),ht);
@@ -1028,22 +1033,26 @@ function buildShop(p){
   buy.target='_blank';buy.rel='noopener noreferrer';
   wl.append(h('div','wl','Saldo coin'),a,idb,buy);
   const st=h('div','shst'+(badgeOf(me)?' on':''),vipLine());
-  w.append(hd,wl,ciCard(),promoBox(),h('div','shs','Item'),st);
+  const bar=h('div','shcats'),sec={};
+  w.append(hd,wl,ciCard(),promoBox(),bar);
+  [['vip','VIP'],['frame','Bingkai'],['fx','Warna nama'],['title','Gelar'],['stk','Stiker']].forEach(([k,label])=>{
+    const s=sec[k]=h('div','shsec'),c=h('button','shcat',label);
+    s.hidden=k!==shopCat;c.type='button';c.classList.toggle('on',k===shopCat);
+    c.onclick=()=>{shopCat=k;[...bar.children].forEach(x=>x.classList.toggle('on',x===c));Object.entries(sec).forEach(([n,el])=>el.hidden=n!==k)};
+    bar.append(c);w.append(s);
+  });
+  sec.vip.append(st);
   SHOP_ITEMS.forEach(it=>{
     const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';
     const row=h('div','shb'),t=h('div','sht'),b=h('button','mini go','Beli');
     t.append(h('b',null,it.title),h('span',null,it.desc),priceTag(it.price));
     b.onclick=()=>buyConfirm(it);
-    row.append(t,b);card.append(im,row);w.append(card);
+    row.append(t,b);card.append(im,row);sec.vip.append(card);
   });
-  w.append(h('div','shs','Bingkai avatar'));
-  Object.entries(FRAMES).forEach(([id,d])=>w.append(perkCard(id,d,'frame')));
-  w.append(h('div','shs','Warna nama'));
-  Object.entries(NFX).forEach(([id,d])=>w.append(perkCard(id,d,'fx')));
-  w.append(h('div','shs','Gelar'));
-  w.append(perkCard('ttl',TITLE_ITEM,'title'));
-  w.append(h('div','shs','Stiker premium'));
-  Object.entries(STK_PACKS).forEach(([id,d])=>w.append(perkCard(id,d,'stk')));
+  Object.entries(FRAMES).sort((x,y)=>x[1].price-y[1].price).forEach(([id,d])=>sec.frame.append(perkCard(id,d,'frame')));
+  Object.entries(NFX).forEach(([id,d])=>sec.fx.append(perkCard(id,d,'fx')));
+  sec.title.append(perkCard('ttl',TITLE_ITEM,'title'));
+  Object.entries(STK_PACKS).forEach(([id,d])=>sec.stk.append(perkCard(id,d,'stk')));
   p.append(w);
 }
 async function equip(field,val){
