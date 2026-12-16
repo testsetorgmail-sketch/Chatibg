@@ -160,6 +160,28 @@ service cloud.firestore {
               && (userData(id).get('adminUntil', 0) == 0 || userData(id).get('adminUntil', 0) > request.time.toMillis()));
     }
     function isKicked() { return userData(request.auth.uid).get('kicked', false) == true; }
+    function isBanned() { return userData(request.auth.uid).get('banned', false) == true; }
+    function reviewPath(id) { return /databases/$(database)/documents/reviews/$(id); }
+    // Tinjauan (banding ban): dikirim akun yang di-ban dengan alasan + bukti, hanya owner yang boleh memutuskan (termasuk tinjauan milik owner sendiri).
+    match /reviews/{id} {
+      allow read: if request.auth != null && (isApprover() || resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null && isBanned()
+        && request.resource.data.keys().hasOnly(['uid', 'reason', 'proof', 'status', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 10 && request.resource.data.reason.size() <= 500
+        && request.resource.data.proof is string && request.resource.data.proof.size() < 400000
+        && request.resource.data.proof.matches('data:image/.*')
+        && request.resource.data.ts is number;
+      allow update: if request.auth != null && isApprover()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'at'])
+        && request.resource.data.decidedBy == request.auth.uid
+        && (request.resource.data.status == 'rejected'
+            || (request.resource.data.status == 'approved'
+                && getAfter(/databases/$(database)/documents/users/$(resource.data.uid)).data.get('banned', false) == false));
+    }
     function kickPath(id) { return /databases/$(database)/documents/kicks/$(id); }
     // Kick: diajukan Admin Pro dengan bukti, diputuskan owner.
     match /kicks/{id} {
@@ -208,7 +230,7 @@ service cloud.firestore {
         && request.resource.data.proof.matches('data:image/.*')
         && request.resource.data.ts is number;
       allow update: if request.auth != null && isCoinApprover()
-        && resource.data.uid != request.auth.uid
+        && (resource.data.uid != request.auth.uid || isApprover())
         && resource.data.status == 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'by', 'at'])
         && request.resource.data.by == request.auth.uid
@@ -228,8 +250,21 @@ service cloud.firestore {
             || (request.resource.data.kicked == false
              && get(kickPath(request.resource.data.lastKick)).data.status == 'approved'
              && getAfter(kickPath(request.resource.data.lastKick)).data.status == 'restored'));
+      // Ban / buka ban: hanya owner. Owner/staff tidak bisa di-ban.
+      allow update: if request.auth != null && uid != request.auth.uid && isApprover()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned', 'banReason', 'bannedAt'])
+        && request.resource.data.banned is bool
+        && request.resource.data.banReason is string && request.resource.data.banReason.size() <= 200
+        && (request.resource.data.banned == false || !isStaffUser(uid));
+      // Ban otomatis (kata kasar / spam): akun sendiri, hanya false -> true, dengan alasan baku. Staf dan owner tidak bisa.
+      allow update: if request.auth != null && request.auth.uid == uid && !isStaffUser(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['banned', 'banReason', 'bannedAt'])
+        && request.resource.data.banned == true
+        && resource.data.get('banned', false) == false
+        && request.resource.data.banReason in ['Otomatis: kata kasar', 'Otomatis: spam']
+        && request.resource.data.bannedAt is number;
       // Tambah koin hanya bersamaan dengan ACC satu permintaan yang masih menunggu.
-      allow update: if request.auth != null && uid != request.auth.uid && isCoinApprover()
+      allow update: if request.auth != null && (uid != request.auth.uid || isApprover()) && isCoinApprover()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rc', 'lastTopup'])
         && request.resource.data.lastTopup is string
         && get(topupPath(request.resource.data.lastTopup)).data.uid == uid
@@ -260,7 +295,10 @@ service cloud.firestore {
         && !('promoCode' in request.resource.data)
         && !('promoUse' in request.resource.data)
         && !('kicked' in request.resource.data)
-        && !('lastKick' in request.resource.data);
+        && !('lastKick' in request.resource.data)
+        && !('banned' in request.resource.data)
+        && !('banReason' in request.resource.data)
+        && !('bannedAt' in request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 25
@@ -274,6 +312,9 @@ service cloud.firestore {
         && request.resource.data.get('adminUntil', 0) == resource.data.get('adminUntil', 0)
         && request.resource.data.get('kicked', false) == resource.data.get('kicked', false)
         && request.resource.data.get('lastKick', '') == resource.data.get('lastKick', '')
+        && request.resource.data.get('banned', false) == resource.data.get('banned', false)
+        && request.resource.data.get('banReason', '') == resource.data.get('banReason', '')
+        && request.resource.data.get('bannedAt', 0) == resource.data.get('bannedAt', 0)
         && (request.resource.data.get('vip', false) == resource.data.get('vip', false)
             || (request.resource.data.vip == true
                 && resource.data.get('vip', false) == false
@@ -427,6 +468,7 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.from == request.auth.uid;
       allow update: if request.auth != null
         && (resource.data.chat != 'general' || !isKicked())
+        && !isBanned()
         && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
             && request.resource.data.reactions is map)
@@ -466,8 +508,11 @@ service cloud.firestore {
         && request.resource.data.from == request.auth.uid
         && grpMsgOk()
         && (request.resource.data.chat != 'general' || !isKicked())
+        && !isBanned()
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1000
+        && (isStaffUser(request.auth.uid)
+            || !request.resource.data.text.lower().matches('.*(kontol|ngentot|memek|jancok|jancuk|bangsat|goblok|bajingan).*'))
         && (!('once' in request.resource.data)
             || (request.resource.data.once == true
                 && request.resource.data.type in ['image', 'video']))
