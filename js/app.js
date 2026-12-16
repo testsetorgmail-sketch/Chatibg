@@ -55,9 +55,9 @@ function sealSvg(k,sz){
 function badgeText(k){return k==='owner'?'Verified':'VIP'}
 function badgeHtml(k){return sealSvg(k==='owner'?'owner':'vip',22)+'<span>'+badgeText(k)+'</span>'}
 function setVipb(el,k){el.className='vipb vb'+(k==='owner'?' ow2':'');el.innerHTML=badgeHtml(k)}
-const isAdm=u=>!!(u&&u.role==='admin');
+const isAdm=u=>!!(u&&u.role==='admin'&&(!u.adminUntil||u.adminUntil>Date.now()));
 function vipTag(u){
-  if(isAdm(u)){const a=h('span','vipm');a.innerHTML='<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true"><path fill="#2481ff" d="M12 1 3 4.5V11c0 5.6 3.8 10.3 9 12 5.2-1.7 9-6.4 9-12V4.5Z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m8 12 3 3 5-6"/></svg>';a.style.cssText='margin-left:5px;display:inline-flex;vertical-align:middle;flex:none';a.title='Admin';a.setAttribute('aria-label','Admin');return a}
+  if(isAdm(u)){const a=h('span','vipm');a.innerHTML='<svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true"><path fill="#2481ff" d="M12 1 3 4.5V11c0 5.6 3.8 10.3 9 12 5.2-1.7 9-6.4 9-12V4.5Z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 17V7h3.5a2.8 2.8 0 0 1 0 5.6H9m3.3 0L15.5 17"/></svg><span style="margin-left:3px;padding:1px 6px;border-radius:6px;background:#2481ff;color:#fff;font-size:10px;font-weight:800;line-height:1.5">Admin</span>';a.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none';a.title='Admin';a.setAttribute('aria-label','Admin');return a}
   const k=badgeOf(u),b=h('span','vipm');
   b.innerHTML=sealSvg(k,'1.15em');
   b.style.cssText='margin-left:5px;display:inline-flex;align-items:center;vertical-align:middle;flex:none;font-size:inherit;filter:drop-shadow(0 1px 4px '+(k==='owner'?'rgba(122,44,240,.5)':'rgba(10,98,255,.5)')+')';
@@ -225,7 +225,8 @@ async function delAll(m){
   try{await db.collection('msgs').doc(m.id).update(u);toast('Pesan dihapus untuk semua')}catch(e){toast('Gagal menghapus: '+(e.code||'error'))}
 }
 function delMsg(m){
-  if(!((m.from===uid||(isOwnerMe()&&m.chat==='general'))&&m.id)){if(m.chat==='general'&&m.from!==uid)toast('Hapus untuk semua hanya untuk OWNER (akunmu bukan owner)');delLocal(m);return}
+  const mod=m.chat==='general'&&(isOwnerMe()||(isAdm(me)&&!!users[m.from]&&users[m.from].role!=='owner'));
+  if(!((m.from===uid||mod)&&m.id)){if(m.chat==='general'&&m.from!==uid)toast(isAdm(me)?'Admin tidak bisa menghapus pesan OWNER':'Hapus untuk semua hanya untuk OWNER dan Admin');delLocal(m);return}
   actionSheet([['trash','Hapus untuk saya',()=>delLocal(m),true],['trash','Hapus untuk semua',()=>delAll(m),true]],h('h2',null,'Hapus pesan?'));
 }
 /* ===== Mention, teks kaya ===== */
@@ -1035,6 +1036,22 @@ function priceTag(p){
   return e;
 }
 let shopCat='vip';
+/* Admin dibayar Rupiah lewat WhatsApp, lalu diaktifkan manual di Firestore (role & adminUntil). */
+const ADMIN_ITEMS=[
+  {title:'Admin Mingguan',days:7,price:'Rp5.000',img:'img/admin-weekly.jpg'},
+  {title:'Admin Bulanan',days:30,price:'Rp20.000',img:'img/admin-monthly.jpg'}
+];
+const ADMIN_PERKS=['Logo perisai R + label Admin di samping nama','Posisi di atas VIP pada daftar anggota Grup Umum','Kirim dan hapus Pengumuman Admin','Hapus pesan untuk semua di Grup Umum (kecuali pesan Owner)'];
+function adminCard(it){
+  const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';im.style.cssText='width:100%;height:auto;aspect-ratio:2/1';
+  const row=h('div','shb'),t=h('div','sht'),b=h('a','mini go','Beli');
+  t.append(h('b',null,it.title),h('span',null,'Masa aktif '+it.days+' hari'),h('b',null,it.price));
+  const ul=h('ul');ul.style.cssText='margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.5';
+  ADMIN_PERKS.forEach(x=>ul.append(h('li',null,x)));t.append(ul);
+  b.href=WA_BUY+'?text='+encodeURIComponent('Halo, saya mau beli '+it.title+' ('+it.days+' hari) seharga '+it.price+'.\nID akun: '+((me&&me.rid)||'-'));
+  b.target='_blank';b.rel='noopener noreferrer';b.style.textDecoration='none';
+  row.append(t,b);card.append(im,row);return card;
+}
 function buildShop(p){
   const w=h('div','shop');
   const hd=h('div','shh'),ht=h('div');ht.append(h('b',null,'RafChat Shop'),h('span',null,'Tukar coin dengan item spesial'));hd.append(shopLogo(54),ht);
@@ -1049,13 +1066,15 @@ function buildShop(p){
   const st=h('div','shst'+(badgeOf(me)?' on':''),vipLine());
   const bar=h('div','shcats'),sec={};
   w.append(hd,wl,ciCard(),promoBox(),bar);
-  [['vip','VIP'],['frame','Bingkai'],['fx','Warna nama'],['title','Gelar'],['stk','Stiker']].forEach(([k,label])=>{
+  [['vip','VIP'],['admin','Admin'],['frame','Bingkai'],['fx','Warna nama'],['title','Gelar'],['stk','Stiker']].forEach(([k,label])=>{
     const s=sec[k]=h('div','shsec'),c=h('button','shcat',label);
     s.hidden=k!==shopCat;c.type='button';c.classList.toggle('on',k===shopCat);
     c.onclick=()=>{shopCat=k;[...bar.children].forEach(x=>x.classList.toggle('on',x===c));Object.entries(sec).forEach(([n,el])=>el.hidden=n!==k)};
     bar.append(c);w.append(s);
   });
   sec.vip.append(st);
+  if(isAdm(me))sec.admin.append(h('div','shst on',me.adminUntil?'Admin aktif sampai '+new Date(me.adminUntil).toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'}):'Kamu admin'));
+  ADMIN_ITEMS.forEach(it=>sec.admin.append(adminCard(it)));
   SHOP_ITEMS.forEach(it=>{
     const card=h('div','shi'),im=h('img');im.src=it.img;im.alt=it.title;im.loading='lazy';
     const row=h('div','shb'),t=h('div','sht'),b=h('button','mini go','Beli');
@@ -1162,7 +1181,7 @@ function init(){
   tm=setTimeout(()=>{if(!ready)say('Koneksi lambat atau diblokir. Ganti jaringan (Wi-Fi atau data seluler), lalu muat ulang halaman.')},20000);
   Promise.all([claude.use('user'),claude.use('db')]).then(async([u,d])=>{
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
-    db=d;uid=await u.id();listenCalls();listenGroups();listenGeneral();listenStories();startTick();
+    db=d;uid=await u.id();listenCalls();listenGroups();listenGeneral();listenAnn();listenStories();startTick();
     db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];pins=Array.isArray(cd.pins)?cd.pins:[];blocked=Array.isArray(cd.blocked)?cd.blocked:[];syncBlk();follows=Array.isArray(cd.follows)?cd.follows:[];refilter();if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main')fillBody()},()=>{});
     db.collection('users').onSnapshot(s=>{const prev=users;users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;syncBlk();const first=!ready;ready=true;clearTimeout(tm);if(!first&&me&&sameBase(prev,users)){paintTicks();const sb=$('#chsub');if(openChat&&sb)setSub(sb,chatInfo(openChat));return}render();pingSeen(true)},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(60).onSnapshot(s=>{rawMsgs=s.docs.map(x=>Object.assign({id:x.id},x.data()));refilter();checkNew();if(ready)render()},()=>{});
@@ -2243,6 +2262,31 @@ async function acceptCall(){
 }
 /* ===== Menu +, grup ===== */
 let myG={},gErr='';
+let annCfg={};
+function canAnn(){return isOwnerMe()||isAdm(me)}
+function annPaint(){
+  let bn=document.getElementById('ann');
+  const text=String(annCfg.text||'').trim();let seen=0;try{seen=+localStorage.getItem('rc_ann')||0}catch(e){}
+  if(openChat!=='general'||!text||seen===annCfg.ts){if(bn)bn.remove();return}
+  const hd=document.querySelector('.ch');if(!hd)return;
+  if(!bn){
+    bn=h('div');bn.id='ann';
+    bn.style.cssText='display:flex;gap:10px;align-items:flex-start;margin:8px 10px 0;padding:12px 14px;border-radius:16px;color:#fff;font-size:14px;font-weight:700;background:linear-gradient(135deg,#ff3d54,#ff8a00);box-shadow:0 6px 22px rgba(255,61,84,.55)';
+    hd.after(bn);
+  }
+  const t=h('div',null,'📢 PENGUMUMAN ADMIN\n'+text),x=h('button',null,'✕');
+  t.style.cssText='flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:22vh;overflow:auto';
+  x.style.cssText='border:0;background:none;color:#fff;font-size:18px;cursor:pointer';x.setAttribute('aria-label','Tutup pengumuman');
+  x.onclick=()=>{try{localStorage.setItem('rc_ann',annCfg.ts)}catch(e){}bn.remove()};
+  bn.textContent='';bn.append(t,x);
+}
+async function annSave(text,btn){
+  btn.disabled=true;
+  try{await db.doc('appcfg/announce').set({text,by:uid,ts:Date.now()});toast(text?'Pengumuman dikirim':'Pengumuman dihapus')}
+  catch(e){toast('Gagal: '+(e.code||'error'))}
+  btn.disabled=false;
+}
+function listenAnn(){db.doc('appcfg/announce').onSnapshot(d=>{annCfg=d.exists?d.data():{};annPaint()},()=>{})}
 function listenGeneral(){db.doc('appcfg/general').onSnapshot(d=>{genCfg=d.exists?d.data():{};if(ready)render()},()=>{})}
 function listenGroups(){db.collection('groups').where('members','array-contains',uid).onSnapshot(sn=>{gErr='';myG={};sn.docs.forEach(x=>{myG[x.id]=x.data()});if(ready)render()},e=>{gErr=e.code||e.message;toast('Grup tidak aktif: '+gErr);if(ready)render()})}
 function plusMenu(an){
@@ -2611,6 +2655,13 @@ function showGeneral(){
   const o=h('div','pfp'),box=h('div','gpbox'),info=chatInfo('general'),av=avatar(info),adm=isOwnerMe();
   av.classList.add('big');if(safePhoto(info.photo)){av.style.cursor='zoom-in';av.onclick=()=>zoom(info.photo)}
   
+  if(canAnn()){
+    const tx=h('input','fld'),kirim=h('button','mini','📢 Kirim pengumuman'),hapus=h('button','mini ghost','Hapus pengumuman');
+    tx.placeholder='Tulis pengumuman admin';tx.maxLength=200;tx.value=annCfg.text||'';
+    kirim.onclick=()=>{const v=tx.value.trim();if(v)annSave(v,kirim)};
+    hapus.onclick=()=>{tx.value='';annSave('',hapus)};
+    box.append(tx,kirim,hapus);
+  }
   if(adm){
     const fi=h('input'),pick=h('button','mini','Ganti foto grup'),nm=h('input','fld'),sv=h('button','mini ghost','Simpan nama');
     fi.type='file';fi.accept='image/*';fi.hidden=true;nm.value=info.name;nm.maxLength=30;
@@ -2848,6 +2899,7 @@ function gCan(kind){
 }
 function gRulesSeen(){try{return JSON.parse(localStorage.getItem('rc_grl')||'{}')}catch(e){return{}}}
 function gPaint(){
+  annPaint();
   const cp=document.querySelector('.cp'),inp=$('#msgin');if(!cp||!openChat)return;
   const p=gPerm(openChat),ro=!!(p&&!p.admin&&p.onlyAdmin);
   cp.classList.toggle('gro',ro);
