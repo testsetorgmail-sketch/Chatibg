@@ -33,7 +33,7 @@ if(matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorA
 function say(t){app.textContent='';app.append(h('div','empty',t))}
 function tf(ts){const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}).replace(':','.'):d.toLocaleDateString(LOC(),{day:'numeric',month:'short'})}
 function safePhoto(p){return typeof p==='string'&&p.length<80000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)}
-function avatar(u){const a=h('div','av');{const fr=u&&FRAMES[u.frame];if(fr&&hasOwn(u,u.frame))a.classList.add(fr.cls)}a.style.background=u.color||COLORS[0];if(safePhoto(u.photo)){a.classList.add('ph');const i=h('img');i.src=u.photo;i.alt='';a.append(i)}else a.textContent=(u.name||'?')[0].toUpperCase();return a}
+function avatar(u){const a=h('div','av');{const fr=u&&FRAMES[u.frame];if(fr&&hasOwn(u,u.frame))a.classList.add(fr.cls)}a.style.background=u.color||COLORS[0];if(safePhoto(u.photo)){a.classList.add('ph');const i=h('img');i.src=u.photo;i.alt='';a.append(i)}else a.textContent=(u.name||'?')[0].toUpperCase();const f=u.frame&&FRAMES[u.frame];if(f&&f.obj&&hasOwn(u,u.frame)){const o=h('span','fro');o.innerHTML=f.obj;a.append(o)}return a}
 function safeCover(p){return typeof p==='string'&&p.length<110000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)}
 function coverPhoto(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const W=720,H=640,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),k=Math.max(W/im.width,H/im.height),w=im.width*k,hh=im.height*k;x.drawImage(im,(W-w)/2,(H-hh)/2,w,hh);URL.revokeObjectURL(u);let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>100000&&q>.3){q-=.08;d=c.toDataURL('image/jpeg',q)}d.length>100000?no(new Error('Foto terlalu rumit, pilih foto lain')):ok(d)};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
 function squarePhoto(file,size,q){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Foto tidak bisa dibaca'));im.src=u})}
@@ -41,7 +41,8 @@ let genCfg={};
 function chatInfo(id){if(id==='general')return{id,name:genCfg.name||'Grup Umum',color:'#128c7e',group:true,photo:genCfg.photo,about:'Semua pengguna ada di sini'};if(id.startsWith('g:')){const g=myG[id.slice(2)]||{};return{id,name:g.name||'Grup',color:g.color||COLORS[0],group:true,photo:g.photo,about:g.members?g.members.length+' anggota':''}}const o=id.split('|').find(x=>x!==uid);const u=users[o]||{name:'Pengguna',color:COLORS[7]};return{...u,id,other:o}}
 function hasOwn(u,id){return !!(u&&Array.isArray(u.own)&&u.own.includes(id))}
 function applyFx(el,u){const f=u&&NFX[u.nameFx];if(f&&hasOwn(u,u.nameFx))el.classList.add(f.cls)}
-function titleTag(u){if(!u||typeof u.title!=='string'||!u.title.trim()||!hasOwn(u,'ttl'))return null;const t=h('span','ttlp',u.title.trim().slice(0,20));return t}
+function gelarTag(id){return h('span','ttlp '+id,GELAR[id].n)}
+function titleTag(u){if(u&&!(u.title&&hasOwn(u,'ttl'))&&GELAR[u.gelar]&&hasOwn(u,u.gelar))return gelarTag(u.gelar);if(!u||typeof u.title!=='string'||!u.title.trim()||!hasOwn(u,'ttl'))return null;const t=h('span','ttlp',u.title.trim().slice(0,20));return t}
 function vipOn(u){return !!(u&&u.vipUntil>Date.now())}
 function badgeOf(u){return u&&u.role==='owner'?'owner':(u&&(u.vip||vipOn(u))?'vip':'')}
 const SEALP="M12.0 0.6L12.4 0.7L12.7 0.9L13.1 1.3L13.3 1.8L13.6 2.0L14.0 2.2L14.3 2.2L14.7 2.0L15.1 1.7L15.6 1.5L16.0 1.4L16.4 1.5L16.7 1.7L16.9 2.0L17.1 2.5L17.2 3.1L17.3 3.4L17.6 3.7L17.9 3.8L18.3 3.8L18.8 3.7L19.3 3.6L19.7 3.7L20.1 3.9L20.3 4.3L20.4 4.7L20.3 5.2L20.2 5.7L20.2 6.1L20.3 6.4L20.6 6.7L20.9 6.8L21.5 6.9L22.0 7.1L22.3 7.3L22.5 7.6L22.6 8.0L22.5 8.4L22.3 8.9L22.0 9.3L21.8 9.7L21.8 10.0L22.0 10.4L22.2 10.7L22.7 10.9L23.1 11.3L23.3 11.6L23.4 12.0L23.3 12.4L23.1 12.7L22.7 13.1L22.2 13.3L22.0 13.6L21.8 14.0L21.8 14.3L22.0 14.7L22.3 15.1L22.5 15.6L22.6 16.0L22.5 16.4L22.3 16.7L22.0 16.9L21.5 17.1L20.9 17.2L20.6 17.3L20.3 17.6L20.2 17.9L20.2 18.3L20.3 18.8L20.4 19.3L20.3 19.7L20.1 20.1L19.7 20.3L19.3 20.4L18.8 20.3L18.3 20.2L17.9 20.2L17.6 20.3L17.3 20.6L17.2 20.9L17.1 21.5L16.9 22.0L16.7 22.3L16.4 22.5L16.0 22.6L15.6 22.5L15.1 22.3L14.7 22.0L14.3 21.8L14.0 21.8L13.6 22.0L13.3 22.2L13.1 22.7L12.7 23.1L12.4 23.3L12.0 23.4L11.6 23.3L11.3 23.1L10.9 22.7L10.7 22.2L10.4 22.0L10.0 21.8L9.7 21.8L9.3 22.0L8.9 22.3L8.4 22.5L8.0 22.6L7.6 22.5L7.3 22.3L7.1 22.0L6.9 21.5L6.8 20.9L6.7 20.6L6.4 20.3L6.1 20.2L5.7 20.2L5.2 20.3L4.7 20.4L4.3 20.3L3.9 20.1L3.7 19.7L3.6 19.3L3.7 18.8L3.8 18.3L3.8 17.9L3.7 17.6L3.4 17.3L3.1 17.2L2.5 17.1L2.0 16.9L1.7 16.7L1.5 16.4L1.4 16.0L1.5 15.6L1.7 15.1L2.0 14.7L2.2 14.3L2.2 14.0L2.0 13.6L1.8 13.3L1.3 13.1L0.9 12.7L0.7 12.4L0.6 12.0L0.7 11.6L0.9 11.3L1.3 10.9L1.8 10.7L2.0 10.4L2.2 10.0L2.2 9.7L2.0 9.3L1.7 8.9L1.5 8.4L1.4 8.0L1.5 7.6L1.7 7.3L2.0 7.1L2.5 6.9L3.1 6.8L3.4 6.7L3.7 6.4L3.8 6.1L3.8 5.7L3.7 5.2L3.6 4.7L3.7 4.3L3.9 3.9L4.3 3.7L4.7 3.6L5.2 3.7L5.7 3.8L6.1 3.8L6.4 3.7L6.7 3.4L6.8 3.1L6.9 2.5L7.1 2.0L7.3 1.7L7.6 1.5L8.0 1.4L8.4 1.5L8.9 1.7L9.3 2.0L9.7 2.2L10.0 2.2L10.4 2.0L10.7 1.8L10.9 1.3L11.3 0.9L11.6 0.7Z";let SG=0;
@@ -760,10 +761,10 @@ const FRAMES={
   fr1:{n:'Bingkai Neon',price:15000,cls:'fr-neon',desc:'Cincin hijau neon bercahaya di fotomu'},
   fr2:{n:'Bingkai Emas',price:20000,cls:'fr-gold',desc:'Cincin emas mewah di sekitar avatar'},
   fr3:{n:'Bingkai Pelangi',price:30000,cls:'fr-rb',desc:'Cincin warna-warni yang berganti warna'},
-  fr4:{n:'Bingkai Denyut',price:5000,cls:'fr-pulse',desc:'Cincin biru yang berdenyut lembut'},
-  fr5:{n:'Bingkai Komet',price:45000,cls:'fr-comet',desc:'Ekor komet berputar mengelilingi foto'},
-  fr6:{n:'Bingkai Api',price:65000,cls:'fr-fire',desc:'Kobaran api yang berputar dan menyala'},
-  fr7:{n:'Bingkai Galaksi',price:100000,cls:'fr-galaxy',desc:'Dua cincin galaksi berputar berlawanan'}
+  fr4:{n:'Bingkai Denyut',price:5000,cls:'fr-pulse',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><path class="o-hb" fill="#ff4d7d" stroke="#fff" stroke-width="2" d="M78 92C62 82 62 68 71 68C75 68 77 70 78 73C79 70 81 68 85 68C94 68 94 82 78 92Z"/></svg>',desc:'Cincin biru yang berdenyut lembut'},
+  fr5:{n:'Bingkai Komet',price:45000,cls:'fr-comet',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g class="o-spin"><path fill="none" stroke="#46d9ff" stroke-width="3" stroke-linecap="round" opacity=".5" d="M17 36A36 36 0 0 1 50 14"/><path fill="none" stroke="#bff3ff" stroke-width="6" stroke-linecap="round" d="M34 18A36 36 0 0 1 50 14"/><circle cx="51" cy="14" r="8" fill="#fff" stroke="#46d9ff" stroke-width="3"/></g></svg>',desc:'Ekor komet berputar mengelilingi foto'},
+  fr6:{n:'Bingkai Api',price:65000,cls:'fr-fire',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(18 66) rotate(35)"><g class="o-fl" style="animation-delay:-0.00s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(31 80) rotate(18)"><g class="o-fl" style="animation-delay:-0.13s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(50 86) rotate(0)"><g class="o-fl" style="animation-delay:-0.26s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(69 80) rotate(-18)"><g class="o-fl" style="animation-delay:-0.39s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g><g transform="translate(82 66) rotate(-35)"><g class="o-fl" style="animation-delay:-0.52s"><path fill="#ff4d00" d="M0 6C-8 6-9-2-3-9C-3-4 0-4 0-7C0-12 2-14 4-18C4-10 10-7 8 0C7 4 4 6 0 6Z"/><path fill="#ffd23f" d="M0 6C-4 6-5 0 0-6C0-2 5-1 4 2C4 5 2 6 0 6Z"/></g></g></svg>',desc:'Kobaran api yang berputar dan menyala'},
+  fr7:{n:'Bingkai Galaksi',price:100000,cls:'fr-galaxy',obj:'<svg viewBox="0 0 100 100" aria-hidden="true"><g class="o-spin slow"><circle cx="50" cy="12" r="8" fill="#ffb84d"/><ellipse cx="50" cy="12" rx="14" ry="4" fill="none" stroke="#ffe7b0" stroke-width="2.5" transform="rotate(-20 50 12)"/><circle cx="50" cy="89" r="4.5" fill="#7fe3ff"/></g><path class="o-tw" style="animation-delay:-0s" fill="#fff" d="M14 14l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/><path class="o-tw" style="animation-delay:-0.6s" fill="#fff" d="M87 24l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/><path class="o-tw" style="animation-delay:-1.1s" fill="#fff" d="M18 76l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/></svg>',desc:'Dua cincin galaksi berputar berlawanan'}
 };
 const NFX={
   nx1:{n:'Nama Neon',price:10000,cls:'nx-neon',desc:'Namamu menyala hijau neon'},
@@ -771,11 +772,20 @@ const NFX={
   nx3:{n:'Nama Pelangi',price:25000,cls:'nx-rb',desc:'Namamu bergradasi pelangi bergerak'}
 };
 const TITLE_ITEM={id:'ttl',n:'Gelar Kustom',price:25000,desc:'Tulisan pendek (maks 20 huruf) di samping namamu'};
+const GELAR={
+  gl1:{n:'Pengguna RafChat',price:2000,desc:'Label sederhana abu-abu'},
+  gl2:{n:'Teman Ngobrol',price:5000,desc:'Hijau segar'},
+  gl3:{n:'Anak Gaul',price:10000,desc:'Biru dengan cahaya'},
+  gl4:{n:'Bintang RafChat',price:25000,desc:'Ungu berkilau dengan bintang'},
+  gl5:{n:'Bos RafChat',price:50000,desc:'Merah jingga bergerak'},
+  gl6:{n:'Legenda RafChat',price:80000,desc:'Pelangi bergerak'},
+  gl7:{n:'Sultan RafChat',price:150000,desc:'Emas mewah, mahkota, dan kilau'}
+};
 const STK_PACKS={
   sp1:{n:'Paket Sultan',price:12000,desc:'8 stiker gaya orang kaya',items:[['SULTAN','crown','#ffcf33','#ff8a00'],['ORANG KAYA','bag','#2ecc71','#0b8f55'],['TRAKTIR DONG','noodle','#ff7a59','#d63031'],['CRAZY RICH','gem','#5ac8ff','#3a5bff'],['GASKEUN','rocket','#a66bff','#5b2cf0'],['MANTAP JIWA','fire','#ff9a3d','#e0301e'],['BOS BESAR','boss','#5a6b7d','#1c2733'],['TOP GLOBAL','trophy','#f9d423','#d68a00']]},
   sp2:{n:'Paket Gaul',price:12000,desc:'8 stiker obrolan sehari-hari',items:[['WKWKWK','laugh','#ffd93d','#ff9a00'],['SANTUY','chill','#4cd6a4','#12a37f'],['GABUT','yawn','#8ea2ff','#5b6df0'],['BUCIN','love','#ff6fa8','#e0357a'],['MAGER','sleep','#9aa7b4','#5f6d7a'],['KUY!','yay','#3bf08a','#12b886'],['BAPER','sad','#ffa6c9','#d36bd6'],['GAK PAPA','sweat','#ffb35c','#f26b3a']]}
 };
-const ITEM_PRICE=Object.assign({},...[FRAMES,NFX,STK_PACKS].map(o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.price]))),{ttl:TITLE_ITEM.price});
+const ITEM_PRICE=Object.assign({},...[FRAMES,NFX,STK_PACKS,GELAR].map(o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.price]))),{ttl:TITLE_ITEM.price});
 /* Stiker premium: karakter SVG beranimasi (bukan emoji). Dibuat lokal, di-cache, dikirim sebagai penanda 'prem:paket:nomor'. */
 const stkCache={};
 const STK_SPEC={
@@ -1051,22 +1061,24 @@ function buildShop(p){
   });
   Object.entries(FRAMES).sort((x,y)=>x[1].price-y[1].price).forEach(([id,d])=>sec.frame.append(perkCard(id,d,'frame')));
   Object.entries(NFX).forEach(([id,d])=>sec.fx.append(perkCard(id,d,'fx')));
+  Object.entries(GELAR).forEach(([id,d])=>sec.title.append(perkCard(id,d,'gelar')));
   sec.title.append(perkCard('ttl',TITLE_ITEM,'title'));
   Object.entries(STK_PACKS).forEach(([id,d])=>sec.stk.append(perkCard(id,d,'stk')));
   p.append(w);
 }
 async function equip(field,val){
-  try{await db.doc('users/'+uid).set({[field]:val},{merge:true})}
+  try{await db.doc('users/'+uid).set(field==='gelar'&&val?{gelar:val,title:''}:{[field]:val},{merge:true})}
   catch(e){toast(e.code==='permission-denied'?'Ditolak: publish firestore.rules terbaru':'Gagal menyimpan')}
 }
 function perkCard(id,d,kind){
   const c=h('div','shp'),pv=h('div','shpv'),t=h('div','sht'),b=h('button','mini go');
-  const owned=hasOwn(me,id),field=kind==='frame'?'frame':kind==='fx'?'nameFx':null;
+  const owned=hasOwn(me,id),field=kind==='frame'?'frame':kind==='fx'?'nameFx':kind==='gelar'?'gelar':null;
   if(kind==='frame')pv.append(avatar(Object.assign({},me,{frame:id,own:[id]})));
   else if(kind==='fx'){const s=h('b',null,'Aa');applyFx(s,{nameFx:id,own:[id]});pv.append(s)}
+  else if(kind==='gelar'){pv.textContent=['💬','🤝','😎','⭐','🔥','🏆','👑'][+id.slice(2)-1]}
   else if(kind==='title'){const ic=h('span');ic.style.lineHeight='0';ic.innerHTML='<svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true"><defs><linearGradient id="tgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd86b"/><stop offset="1" stop-color="#ff8a00"/></linearGradient></defs><path d="M8 8h18l16 16a3 3 0 0 1 0 4L28 42a3 3 0 0 1-4 0L8 26z" fill="url(#tgl)"/><circle cx="17" cy="17" r="3.5" fill="#fff"/><path d="M21 31l9-9" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" stroke-linecap="round"/></svg>';pv.append(ic)}
   else{const im=h('img');im.src=premStkS(id,0);im.alt=d.n;pv.append(im)}
-  t.append(h('b',null,d.n),h('span',null,d.desc));
+  {const nm=h('b',null,kind==='gelar'?null:d.n);if(kind==='gelar')nm.append(gelarTag(id));t.append(nm,h('span',null,d.desc))}
   if(!owned){b.textContent='Beli';t.append(priceTag(d.price));b.onclick=()=>buyConfirm({id,title:d.n,price:d.price})}
   else if(field){const on=me[field]===id;b.textContent=on?'Lepas':'Pakai';if(on)b.classList.add('ghost');b.onclick=()=>equip(field,on?'':id)}
   else if(kind==='title'){b.textContent=me.title?'Ubah':'Atur';b.onclick=titleSheet}
@@ -1304,7 +1316,7 @@ function setHead(){
 function goTab(k,anim){
   const i=TABS.indexOf(k),pg=$('#pager');if(i<0||!pg)return;
   const leave=tab!==k&&k!=='chats'&&q;
-  tab=k;
+  tab=k;window.rcTab=k;window.dispatchEvent(new Event('rctab'));
   if(leave){q='';const s=$('#sb');if(s)s.value='';fillBody()}
   if(!anim){pg.classList.add('drag');const a=$('#sb'),c=$('#chips');if(a){a.style.transition=c.style.transition='none'}}
   else pg.classList.remove('drag');
@@ -1316,7 +1328,7 @@ function goTab(k,anim){
 /* Geser kiri/kanan di tengah layar untuk pindah tab; panel mengikuti jari lalu menempel dengan animasi */
 function swipe(body,pg){
   let x0=0,y0=0,dx=0,lock=0,t0=0,on=false;
-  body.addEventListener('touchstart',e=>{if(e.touches.length!==1||(e.target.closest&&e.target.closest('.stg'))){on=false;return}const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;lock=0;t0=Date.now();on=true},{passive:true});
+  body.addEventListener('touchstart',e=>{if(e.touches.length!==1||(e.target.closest&&e.target.closest('.stg,.shcats'))){on=false;return}const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;lock=0;t0=Date.now();on=true},{passive:true});
   body.addEventListener('touchmove',e=>{
     if(!on)return;const p=e.touches[0],mx=p.clientX-x0,my=p.clientY-y0;
     if(!lock){if(Math.abs(mx)<8&&Math.abs(my)<8)return;lock=Math.abs(mx)>Math.abs(my)*1.2?1:2}
@@ -2508,7 +2520,7 @@ function coverMenu(){
 }
 function updHero(){
   const w=$('#pfhero');if(!w||!me)return;
-  const sig=JSON.stringify([me.name,me.about,(me.photo||'').length,(me.cover||'').length,me.color,me.rid,badgeOf(me),me.frame,me.nameFx,me.title]);
+  const sig=JSON.stringify([me.name,me.about,(me.photo||'').length,(me.cover||'').length,me.color,me.rid,badgeOf(me),me.frame,me.nameFx,me.title,me.gelar]);
   if(w._sig===sig)return;
   const n=profHero(me,true);n.id='pfhero';n._sig=sig;w.replaceWith(n);const pg=document.querySelector('.pfp[data-me]');if(pg){const old=pg.querySelector('.pfh');if(old)old.replaceWith(profHero(me,true))}
 }
