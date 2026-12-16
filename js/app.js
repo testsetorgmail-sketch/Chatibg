@@ -1036,6 +1036,110 @@ function priceTag(p){
   return e;
 }
 let shopCat='vip';
+/* ===== Isi koin: transfer DANA + bukti, lalu di-ACC Owner/Admin ===== */
+const DANA_NO='6283891486330',TOP_ST={pending:'Menunggu ACC',approved:'Disetujui',rejected:'Ditolak'};
+/* Daftar harga [koin, rupiah]. HARUS sama dengan packOk() di firestore.rules. */
+const RC_PACKS=[[10000,500],[20000,1000],[50000,3000],[100000,5000],[1000000,30000]];
+function topShell(title){
+  const o=h('div','sheet'),box=h('div','sc');box.style.cssText='max-height:85vh;overflow-y:auto';
+  box.append(h('h2',null,title));o.onclick=e=>{if(e.target===o)o.remove()};o.append(box);document.body.append(o);return{o,box};
+}
+function proofData(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('File bukan gambar yang bisa dibaca'))};
+    im.onload=()=>{
+      URL.revokeObjectURL(url);let max=1200,q=.8,out='';
+      do{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);max*=.85;q-=.06}while(out.length>390000&&q>.3);
+      out.length<400000?res(out):rej(new Error('Gambar terlalu besar'));
+    };
+    im.src=url;
+  });
+}
+function topRow(d){
+  const c=h('div','cic');
+  c.append(h('b',null,rcf(d.coins)+' RC · Rp'+rcf(d.price)),h('div','tm',d.method+' · '+new Date(d.ts).toLocaleString(LOC())),h('b',null,'Bukti pembayaran'));
+  if(safeUrl(d.proof)){
+    const im=h('img');im.src=d.proof;im.alt='Foto bukti pembayaran';
+    im.style.cssText='width:100%;max-height:320px;object-fit:contain;cursor:zoom-in;border-radius:12px;background:#000';
+    im.onclick=()=>zoom(d.proof);c.append(im,h('div','tm','Ketuk foto untuk memperbesar'));
+  }else c.append(h('div','err','Foto bukti tidak bisa ditampilkan'));
+  return c;
+}
+function topupSheet(){
+  if(document.querySelector('.sheet'))return;
+  const{box}=topShell('Isi koin');
+  const pak=h('select','fld'),met=h('select','fld'),no=h('div','cip'),cp=h('button','mini ghost','Salin');
+  RC_PACKS.forEach(([rc,rp],i)=>{const x=h('option',null,rcf(rc)+' RC · Rp'+rcf(rp));x.value=i;pak.append(x)});
+  const op=h('option',null,'DANA');op.value='DANA';met.append(op);
+  no.append(h('b',null,DANA_NO),cp);cp.onclick=()=>copyText(DANA_NO,'Nomor DANA disalin');
+  const fi=h('input'),pick=h('button','mini ghost','SS bukti'),prev=h('img'),kirim=h('button','btn','Kirim'),err=h('div','err'),hist=h('div');
+  fi.type='file';fi.accept='image/*';fi.hidden=true;prev.hidden=true;prev.style.cssText='max-width:100%;max-height:160px;align-self:center';
+  let proof='';pick.onclick=()=>fi.click();
+  fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;err.textContent='';try{proof=await proofData(f);prev.src=proof;prev.hidden=false;pick.textContent='Ganti SS bukti'}catch(e){err.textContent=e.message}};
+  const load=()=>db.collection('topups').where('uid','==',uid).get().then(q=>{
+    hist.textContent='';
+    q.docs.map(x=>x.data()).sort((a,b)=>b.ts-a.ts).slice(0,5).forEach(d=>hist.append(h('div','tm',rcf(d.coins)+' RC · Rp'+rcf(d.price)+' · '+(TOP_ST[d.status]||d.status))));
+  }).catch(()=>{});
+  kirim.onclick=async()=>{
+    const[coins,price]=RC_PACKS[+pak.value];
+    if(!proof){err.textContent='Pilih SS bukti transfer dulu';return}
+    kirim.disabled=true;err.textContent='';
+    try{
+      await db.collection('topups').add({uid,coins,price,method:met.value,proof,status:'pending',ts:Date.now()});
+      proof='';prev.hidden=true;pick.textContent='SS bukti';err.textContent='Terkirim ✓ Menunggu ACC';load();
+    }catch(e){err.textContent='Gagal mengirim: '+(e.code||e.message)}
+    kirim.disabled=false;
+  };
+  box.append(h('div','tm','Pilih paket koin'),pak,h('div','tm','RC adalah koin virtual, hanya untuk di dalam aplikasi dan tidak bisa diuangkan.'),h('div','tm','Metode pembayaran'),met,no,pick,fi,prev,kirim,err,hist);load();
+}
+/* Admin berbayar (punya adminUntil) sengaja tidak boleh ACC koin. Samakan dengan isApprover() di firestore.rules. */
+function canAcc(){return isOwnerMe()||(isAdm(me)&&!me.adminUntil)}
+function adminPanel(){
+  if(!canAcc()||document.getElementById('apanel'))return;
+  const o=h('div','pfp'),box=h('div','gpbox'),bar=h('div','shcats'),list=h('div','res'),back=h('button','mini ghost','‹ Kembali');o.id='apanel';
+  let tab='pending',rows=null,fail='';back.style.alignSelf='flex-start';
+  const tabs=[['pending','Menunggu'],['approved','Diterima'],['rejected','Ditolak']];
+  const paint=()=>{
+    list.textContent='';
+    [...bar.children].forEach((b,i)=>b.classList.toggle('on',tabs[i][0]===tab));
+    if(fail){list.append(h('div','empty',fail));return}
+    if(!rows){list.append(h('div','empty','Memuat…'));return}
+    const L=rows.filter(x=>x.status===tab).sort((a,b)=>tab==='pending'?a.ts-b.ts:b.ts-a.ts);
+    if(!L.length){list.append(h('div','empty','Tidak ada permintaan.'));return}
+    L.forEach(d=>{
+      const u=users[d.uid]||{},c=topRow(d),row=h('div','cip');
+      c.prepend(h('div','nm',(u.name||'Pengguna')+' · ID '+(u.rid||'-')));
+      if(d.status==='pending'){
+        if(d.uid===uid)row.append(h('div','tm','Permintaanmu sendiri harus di-ACC orang lain'));
+        else{
+          const ok=h('button','mini go','ACC'),no=h('button','mini ghost','Tolak');
+          const act=async st=>{ok.disabled=no.disabled=true;try{await topDecide(d.id,st);toast(TOP_ST[st])}catch(e){toast('Gagal: '+(e.code||e.message));ok.disabled=no.disabled=false}};
+          ok.onclick=()=>actionSheet([['userplus','Ya, tambahkan '+rcf(d.coins)+' RC',()=>act('approved')]],h('h2',null,'Rp'+rcf(d.price)+' sudah masuk di DANA?'));
+          no.onclick=()=>actionSheet([['trash','Ya, tolak',()=>act('rejected'),true]],h('h2',null,'Tolak permintaan?'));
+          row.append(ok,no);
+        }
+      }
+      c.append(row);list.append(c);
+    });
+  };
+  tabs.forEach(([k,n])=>{const b=h('button','shcat',n);b.type='button';b.onclick=()=>{tab=k;paint()};bar.append(b)});
+  const stop=db.collection('topups').orderBy('ts','desc').limit(50).onSnapshot(q=>{rows=q.docs.map(x=>Object.assign({id:x.id},x.data()));paint()},e=>{fail='Gagal memuat: '+(e.code||e.message);paint()});
+  back.onclick=()=>{stop();o.remove()};
+  box.append(back,h('h2',null,'Panel'),bar,list);o.append(box);document.body.append(o);paint();
+}
+async function topDecide(id,status){
+  const ref=db.doc('topups/'+id);
+  await db.runTransaction(async t=>{
+    const s=await t.get(ref),d=s.data();if(!d||d.status!=='pending')throw new Error('Sudah diproses');
+    if(status==='approved'){
+      const ur=db.doc('users/'+d.uid),x=(await t.get(ur)).data()||{};
+      if(typeof x.rc!=='number')throw new Error('Saldo pengguna belum siap');
+      t.update(ur,{rc:x.rc+d.coins,lastTopup:id});
+    }
+    t.update(ref,{status,by:uid,at:Date.now()});
+  });
+}
 /* Admin dibayar Rupiah lewat WhatsApp, lalu diaktifkan manual di Firestore (role & adminUntil). */
 const ADMIN_ITEMS=[
   {title:'Admin Mingguan',days:7,price:'Rp5.000',img:'img/admin-weekly.jpg'},
@@ -1059,9 +1163,7 @@ function buildShop(p){
   const a=h('div','wa'),c=h('span','coin','RC');a.append(c,h('span',null,me&&me.rc!=null?rcf(me.rc):'…'),h('span','wu','RC'));
   const idb=h('button','wid',me&&me.rid?'ID: '+me.rid+' · salin':'Menyiapkan ID…');idb.disabled=!(me&&me.rid);
   idb.onclick=()=>{if(me&&me.rid)copyText(me.rid,'ID disalin')};
-  const buy=h('a','btn wbuy','Beli coin');
-  buy.href=WA_BUY+(me&&me.rid?'?text='+encodeURIComponent('Halo, saya mau beli coin RafChat.\nID akun: '+me.rid):'');
-  buy.target='_blank';buy.rel='noopener noreferrer';
+  const buy=h('button','btn wbuy','Isi koin');buy.onclick=topupSheet;
   wl.append(h('div','wl','Saldo coin'),a,idb,buy);
   const st=h('div','shst'+(badgeOf(me)?' on':''),vipLine());
   const bar=h('div','shcats'),sec={};
@@ -1441,7 +1543,8 @@ function buildProfile(){
   lc.onchange=()=>{lite=lc.checked;try{localStorage.setItem('rc_lite',lite?'1':'0')}catch(e){}if(lite){typStop();if(db&&uid&&me&&!me.hideSeen)db.doc('users/'+uid).update({on:false,seen:Date.now()}).catch(()=>{})}else{pingSeen(true);if(openChat)typListen()}};
   const pk=h('button','mini ghost',pinOn()?'Kunci aplikasi: aktif':'Kunci aplikasi (PIN)');pk.style.alignSelf='center';pk.onclick=()=>pinMenu(pk);
   const iv=h('button','mini ghost','Undang teman');iv.style.alignSelf='center';iv.onclick=inviteApp;
-  f.append(googleSec(),acctSec(),pr,lt,pk,iv,tb,rd);const hero=profHero(me,true);hero.id='pfhero';p.append(hero,f);
+  f.append(googleSec(),acctSec(),pr,lt,pk,iv,tb,rd);if(canAcc()){const pn=h('button','btn','Panel');pn.onclick=adminPanel;f.prepend(pn)}
+  const hero=profHero(me,true);hero.id='pfhero';p.append(hero,f);
 }
 function rowEl(info,line,time,un,go,hold){
   const r=h('div','row'),mid=h('div','mid'),l1=h('div','l1'),l2=h('div','l2');
@@ -2774,7 +2877,8 @@ function viewStories(order,ui){
     if(mineS){const del=h('button','svx');del.append(ico('trash'));del.onclick=async e=>{e.stopPropagation();try{await db.collection('stories').doc(s.id).delete();stories=stories.filter(x=>x.id!==s.id);show()}catch(x){toast('Gagal menghapus cerita')}};hd.append(del)}
     hd.append(cl);
     const body=h('div','svb');
-    const run=ms=>{fill.style.transition='width '+ms+'ms linear';requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width='100%'}));svTimer=setTimeout(next,ms)};
+    let paused=false;
+    const run=ms=>{if(paused)return;fill.style.transition='width '+ms+'ms linear';requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width='100%'}));svTimer=setTimeout(next,ms)};
     if(s.type==='image'){const im=h('img');im.src=safeUrl(s.url)?s.url:'';body.append(im);run(5500)}
     else if(s.type==='text'){body.style.background=BGS[s.bg%BGS.length]||BGS[0];body.append(h('div','svt',s.text||''));run(5500)}
     else{
@@ -2786,6 +2890,30 @@ function viewStories(order,ui){
     }
     const zone=h('div','svz');zone.onclick=e=>{const r=zone.getBoundingClientRect();if(e.clientX-r.left<r.width*.33)prev();else next()};
     o.append(body);if(s.type!=='text'&&s.text)o.append(h('div','svc',s.text));o.append(pb,hd,zone);
+    if(!mineS&&!blocked.includes(order[u])){
+      const bar=h('div'),inp=h('input'),kirim=h('button',null,'Kirim'),to=order[u];
+      bar.style.cssText='position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55)';
+      inp.placeholder='Balas status…';inp.maxLength=500;inp.enterKeyHint='send';
+      inp.style.cssText='flex:1;min-width:0;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:11px 16px;font-size:16px;background:rgba(0,0,0,.4);color:#fff;outline:none';
+      kirim.style.cssText='border:0;border-radius:999px;padding:0 18px;font-weight:800;background:#21c063;color:#fff;cursor:pointer';
+      const cap=o.querySelector('.svc');if(cap)cap.style.bottom='calc(64px + env(safe-area-inset-bottom,0px))';
+      const vid=body.querySelector('video');
+      inp.onfocus=()=>{paused=true;clearTimeout(svTimer);fill.style.width=getComputedStyle(fill).width;fill.style.transition='none';if(vid){vid.loop=true;vid.pause()}};
+      inp.onblur=()=>{if(!inp.isConnected||inp.value.trim())return;paused=false;if(vid){vid.loop=false;const p=vid.play();if(p&&p.catch)p.catch(()=>{})}run(3000)};
+      const send=async()=>{
+        const text=inp.value.trim();if(!text||kirim.disabled)return;kirim.disabled=true;
+        const chat=dmId(to),ts=Date.now(),isi=String(s.text||'').slice(0,80)||(s.type==='video'?'Video':s.type==='image'?'Foto':'');
+        try{
+          const d={chat,from:uid,text,ts,reply:{from:to,text:'Status: '+isi}};
+          const c=await db.doc('chatx/'+chat).get().catch(()=>null),ttl=c&&c.exists&&c.data().ttl;if(ttl>0)d.exp=ts+ttl;
+          await db.collection('msgs').add(d);sendSnd();inp.value='';inp.placeholder='Balasan terkirim ✓';inp.blur();
+        }catch(e){kirim.textContent='Gagal, coba lagi'}
+        kirim.disabled=false;
+      };
+      kirim.onpointerdown=e=>e.preventDefault();kirim.onclick=send;
+      inp.onkeydown=e=>{if(e.key==='Enter')send()};
+      bar.append(inp,kirim);o.append(bar);
+    }
   };
   show();
 }
