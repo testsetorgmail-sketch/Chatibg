@@ -140,7 +140,50 @@ service cloud.firestore {
           && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminUntil', 0) == 0
               || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminUntil', 0) > request.time.toMillis());
     }
+    function isApprover() {
+      // Admin berbayar (punya adminUntil) tidak boleh ACC koin.
+      return (isAdminNow() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminUntil', 0) == 0)
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'owner';
+    }
+    function topupPath(id) { return /databases/$(database)/documents/topups/$(id); }
+    // Daftar harga: sama dengan RC_PACKS di app.js.
+    function packOk(d) {
+      return (d.coins == 10000 && d.price == 500) || (d.coins == 20000 && d.price == 1000)
+          || (d.coins == 50000 && d.price == 3000) || (d.coins == 100000 && d.price == 5000)
+          || (d.coins == 1000000 && d.price == 30000);
+    }
+    // Isi koin: dibuat pembeli, diputuskan owner/admin (tidak boleh permintaan sendiri).
+    match /topups/{id} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isApprover());
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'coins', 'price', 'method', 'proof', 'status', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.method == 'DANA'
+        && packOk(request.resource.data)
+        && request.resource.data.coins is int && request.resource.data.coins > 0 && request.resource.data.coins <= 1000000
+        && request.resource.data.price is int && request.resource.data.price > 0
+        && request.resource.data.proof is string && request.resource.data.proof.size() < 400000
+        && request.resource.data.proof.matches('data:image/.*')
+        && request.resource.data.ts is number;
+      allow update: if request.auth != null && isApprover()
+        && resource.data.uid != request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && (request.resource.data.status == 'rejected'
+            || (request.resource.data.status == 'approved'
+                && getAfter(/databases/$(database)/documents/users/$(resource.data.uid)).data.get('lastTopup', '') == id));
+    }
     match /users/{uid} {
+      // Tambah koin hanya bersamaan dengan ACC satu permintaan yang masih menunggu.
+      allow update: if request.auth != null && uid != request.auth.uid && isApprover()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rc', 'lastTopup'])
+        && request.resource.data.lastTopup is string
+        && get(topupPath(request.resource.data.lastTopup)).data.uid == uid
+        && get(topupPath(request.resource.data.lastTopup)).data.status == 'pending'
+        && getAfter(topupPath(request.resource.data.lastTopup)).data.status == 'approved'
+        && request.resource.data.rc == resource.data.rc + get(topupPath(request.resource.data.lastTopup)).data.coins;
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.name is string
