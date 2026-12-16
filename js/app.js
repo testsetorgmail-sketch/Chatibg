@@ -2613,6 +2613,13 @@ function showGeneral(){
     sv.onclick=async()=>{const n=nm.value.trim();if(n.length<2)return;sv.disabled=true;try{await save({name:n})}catch(e){sv.textContent='Gagal: '+(e.code||'error');sv.disabled=false}};
     box.append(pick,fi,nm,sv);
   }else box.append(h('div','tm','Hanya akun OWNER yang bisa mengganti nama & foto grup. Akunmu bukan owner.'));
+  {const all=Object.assign({},users);if(me)all[uid]=me;
+    const rank=id=>({owner:0,vip:1,'':2})[badgeOf(all[id])];
+    const ids=Object.keys(all).filter(id=>all[id]&&all[id].name).sort((x,y)=>rank(x)-rank(y)||all[x].name.localeCompare(all[y].name));
+    const list=h('div','res');list.append(h('div','tm','Anggota ('+ids.length+')'));
+    ids.forEach(id=>{const u=all[id],k=badgeOf(u),r=rowEl(u,id===uid?'Kamu':(u.about||''),'',0,()=>{o.remove();showProfile(id)});
+      r.append(h('span','role '+(k||'user'),k==='owner'?'Owner':k==='vip'?'VIP':'Pengguna'));list.append(r)});
+    box.append(list);}
   groupPage(o,box,'general');
 }
 function showGroup(gid){
