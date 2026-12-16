@@ -1070,34 +1070,47 @@ function topRow(d){
   }else c.append(h('div','err','Foto bukti tidak bisa ditampilkan'));
   return c;
 }
+let coinSid=0;
+function coinSvg(sz){
+  const id='cg'+(++coinSid);
+  return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="8" y1="4" x2="40" y2="44"><stop offset="0" stop-color="#ffe88a"/><stop offset=".55" stop-color="#ffb81f"/><stop offset="1" stop-color="#e07a00"/></linearGradient></defs><circle cx="24" cy="24" r="21" fill="url(#'+id+')"/><circle cx="24" cy="24" r="16" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2"/><path d="M18 33V15h8.2c3.3 0 5.3 1.9 5.3 4.7 0 2.5-1.6 4.2-4 4.6L32 33h-3.6l-4.3-8.2H21.4V33z M21.4 21.9h4.5c1.4 0 2.2-.8 2.2-2s-.8-2-2.2-2h-4.5z" fill="#fff" fill-opacity=".95" fill-rule="evenodd"/><ellipse cx="17" cy="11" rx="9" ry="4" fill="rgba(255,255,255,.35)" transform="rotate(-24 17 11)"/></svg>';
+}
 function topupSheet(){
   if(document.querySelector('.sheet'))return;
-  const{box}=topShell('Isi koin');
-  const pak=h('select','fld'),met=h('select','fld'),no=h('div','cip'),cp=h('button','mini ghost','Salin');
-  RC_PACKS.forEach(([rc,rp],i)=>{const x=h('option',null,rcf(rc)+' RC · Rp'+rcf(rp));x.value=i;pak.append(x)});
-  const op=h('option',null,'DANA');op.value='DANA';met.append(op);
+  const{o,box}=topShell('Isi koin');o.classList.add('lgx');box.classList.add('lgx');
+  const hero=h('div','cnh');hero.innerHTML=coinSvg(56);hero.append(h('div','tm','Pilih paket, transfer lewat DANA, lalu kirim bukti. Owner akan meng-ACC.'));
+  const grid=h('div','cpk'),met=h('div','cdn'),no=h('div','cip'),cp=h('button','mini ghost','Salin');
+  let sel=0;const cards=[];
+  RC_PACKS.forEach(([rc,rp],i)=>{
+    const c=h('button','cpc'+(i===0?' on':''));c.type='button';
+    const ic=h('span','cpi');ic.innerHTML=coinSvg(28);
+    c.append(ic,h('b',null,rcf(rc)+' RC'),h('span','tm','Rp'+rcf(rp)));
+    c.onclick=()=>{sel=i;cards.forEach((x,j)=>x.classList.toggle('on',j===i))};
+    cards.push(c);grid.append(c);
+  });
+  met.append(h('div','tm','Metode pembayaran'),h('div','cdb','DANA'));
   no.append(h('b',null,DANA_NO),cp);cp.onclick=()=>copyText(DANA_NO,'Nomor DANA disalin');
-  const fi=h('input'),pick=h('button','mini ghost','SS bukti'),prev=h('img'),kirim=h('button','btn','Kirim'),err=h('div','err'),hist=h('div');
-  fi.type='file';fi.accept='image/*';fi.hidden=true;prev.hidden=true;prev.style.cssText='max-width:100%;max-height:160px;align-self:center';
-  let proof='';pick.onclick=()=>fi.click();
+  const fi=h('input'),pick=h('button','cdrop','Ketuk untuk melampirkan SS bukti transfer'),prev=h('img'),kirim=h('button','btn','Kirim'),err=h('div','err'),hist=h('div','chs');
+  fi.type='file';fi.accept='image/*';fi.hidden=true;prev.hidden=true;prev.style.cssText='max-width:100%;max-height:160px;align-self:center;border-radius:14px';
+  let proof='';pick.type='button';pick.onclick=()=>fi.click();
   fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;err.textContent='';try{proof=await proofData(f);prev.src=proof;prev.hidden=false;pick.textContent='Ganti SS bukti'}catch(e){err.textContent=e.message}};
   const load=()=>db.collection('topups').where('uid','==',uid).get().then(q=>{
     hist.textContent='';
     q.docs.map(x=>x.data()).sort((a,b)=>b.ts-a.ts).slice(0,5).forEach(d=>hist.append(h('div','tm',rcf(d.coins)+' RC · Rp'+rcf(d.price)+' · '+(TOP_ST[d.status]||d.status))));
   }).catch(()=>{});
   kirim.onclick=async()=>{
-    const[coins,price]=RC_PACKS[+pak.value];
+    const[coins,price]=RC_PACKS[sel];
     if(!proof){err.textContent='Pilih SS bukti transfer dulu';return}
     kirim.disabled=true;err.textContent='';
     try{
-      await db.collection('topups').add({uid,coins,price,method:met.value,proof,status:'pending',ts:Date.now()});
-      proof='';prev.hidden=true;pick.textContent='SS bukti';err.textContent='Terkirim ✓ Menunggu ACC';load();
+      await db.collection('topups').add({uid,coins,price,method:'DANA',proof,status:'pending',ts:Date.now()});
+      proof='';prev.hidden=true;pick.textContent='Ketuk untuk melampirkan SS bukti transfer';err.textContent='Terkirim ✓ Menunggu ACC';load();
     }catch(e){err.textContent='Gagal mengirim: '+(e.code||e.message)}
     kirim.disabled=false;
   };
-  box.append(h('div','tm','Pilih paket koin'),pak,h('div','tm','RC adalah koin virtual, hanya untuk di dalam aplikasi dan tidak bisa diuangkan.'),h('div','tm','Metode pembayaran'),met,no,pick,fi,prev,kirim,err,hist);load();
+  box.append(hero,h('div','tm','Pilih paket koin'),grid,h('div','tm','RC adalah koin virtual, hanya untuk di dalam aplikasi dan tidak bisa diuangkan.'),met,no,pick,fi,prev,kirim,err,hist);load();
 }
-/* Panel: Owner (ACC koin dan kick) dan Admin Pro (ACC koin, serta memantau pengajuan kick miliknya). ACC kick khusus Owner. Samakan dengan isApprover() dan isCoinApprover() di firestore.rules. */
+/* Panel: Owner (ACC koin, kick, tinjauan ban; boleh ACC permintaannya sendiri) dan Admin Pro (ACC koin orang lain, serta memantau pengajuan kick miliknya). ACC kick dan tinjauan khusus Owner. Samakan dengan isApprover() dan isCoinApprover() di firestore.rules. */
 function canAcc(){return isOwnerMe()}
 function canPanel(){return canAcc()||isPro(me)}
 const KICK_ST={pending:'Menunggu ACC Owner',approved:'Disetujui (sudah dikick)',rejected:'Ditolak',restored:'Sudah dipulihkan'};
@@ -1135,9 +1148,79 @@ async function kickDecide(id,status){
     t.update(ref,{status,decidedBy:uid,at:Date.now()});
   });
 }
+
+/* ===== Ban + Tinjauan (banding) =====
+   Owner mem-ban dari profil pengguna. Akun yang di-ban melihat layar blokir dan wajib mengirim alasan + foto bukti. Hanya Owner yang bisa ACC di Panel > Tinjauan. */
+function banSheet(id){
+  if(!isOwnerMe())return;
+  const u=users[id]||{};
+  const {o,box}=topShell('Ban: '+(u.name||'Pengguna'));o.classList.add('lgx');box.classList.add('lgx');
+  const why=h('input','fld'),go=h('button','btn','Ban akun ini'),cl=h('button','mini ghost','Batal'),err=h('div','err');
+  why.placeholder='Alasan ban';why.maxLength=200;cl.onclick=()=>o.remove();
+  go.onclick=async()=>{
+    const r=why.value.trim();if(r.length<3){err.textContent='Tulis alasan ban (minimal 3 huruf)';return}
+    go.disabled=true;
+    try{await db.doc('users/'+id).update({banned:true,banReason:r,bannedAt:Date.now()});o.remove();toast('Akun di-ban')}
+    catch(e){err.textContent='Gagal: '+(e.code||e.message);go.disabled=false}
+  };
+  box.append(h('div','tm','Akun yang di-ban tidak bisa memakai aplikasi sampai tinjauannya di-ACC Owner.'),why,err,go,cl);
+}
+async function unban(id){
+  await db.doc('users/'+id).update({banned:false,banReason:''});
+}
+function banGate(){
+  const old=document.getElementById('bangate');
+  if(!me||!me.banned){if(old){if(old._stop)old._stop();old.remove()}return}
+  if(old){const r=old.querySelector('.bgr');if(r)r.textContent=me.banReason?'Alasan: '+me.banReason:'';return}
+  const o=h('div','bangate lgx'),box=h('div','bgc lgx'),ic=h('div','bgi'),ttl=h('h2',null,'Akunmu di-ban'),rs=h('div','bgr',me.banReason?'Alasan: '+me.banReason:''),
+    info=h('div','tm','Kalau kamu merasa ini keliru, ajukan tinjauan. Tulis alasanmu dan lampirkan foto bukti. Hanya Owner yang bisa menyetujui.'),
+    why=h('textarea','fld'),fi=h('input'),pick=h('button','cdrop','Ketuk untuk melampirkan foto bukti'),prev=h('img'),send=h('button','btn','Kirim tinjauan'),err=h('div','err'),hist=h('div','chs'),form=h('div','bgf');
+  o.id='bangate';
+  ic.innerHTML='<svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#ff5a5f" stroke-width="4"/><path d="M11 37L37 11" stroke="#ff5a5f" stroke-width="4" stroke-linecap="round"/></svg>';
+  why.placeholder='Jelaskan alasan kamu, minimal 10 huruf';why.maxLength=500;why.rows=4;
+  fi.type='file';fi.accept='image/*';fi.hidden=true;prev.hidden=true;prev.alt='Foto bukti';prev.style.cssText='max-width:100%;max-height:200px;align-self:center;border-radius:14px';
+  let proof='',pending=false;pick.type='button';pick.onclick=()=>fi.click();
+  fi.onchange=async()=>{const f=fi.files[0];fi.value='';if(!f)return;err.textContent='';try{proof=await proofData(f);prev.src=proof;prev.hidden=false;pick.textContent='Ganti foto bukti'}catch(e){err.textContent=e.message}};
+  send.onclick=async()=>{
+    const reason=why.value.trim();
+    if(pending){err.textContent='Tinjauan sebelumnya masih menunggu keputusan Owner';return}
+    if(reason.length<10){err.textContent='Tulis alasan minimal 10 huruf';return}
+    if(!proof){err.textContent='Foto bukti wajib dilampirkan';return}
+    send.disabled=true;err.textContent='';
+    try{await db.collection('reviews').add({uid,reason,proof,status:'pending',ts:Date.now()});why.value='';proof='';prev.hidden=true;pick.textContent='Ketuk untuk melampirkan foto bukti';err.textContent='Terkirim ✓ Menunggu keputusan Owner'}
+    catch(e){err.textContent='Gagal mengirim: '+(e.code||e.message)}
+    send.disabled=false;
+  };
+  form.append(why,pick,fi,prev,send);
+  box.append(ic,ttl,rs,info,form,err,hist);o.append(box);document.body.append(o);
+  const RV={pending:'Menunggu keputusan Owner',approved:'Disetujui',rejected:'Ditolak'};
+  try{
+    o._stop=db.collection('reviews').where('uid','==',uid).onSnapshot(q=>{
+      const L=q.docs.map(x=>x.data()).sort((a,b)=>b.ts-a.ts);
+      pending=L.some(d=>d.status==='pending');form.hidden=pending;hist.textContent='';
+      L.slice(0,4).forEach(d=>hist.append(h('div','tm',new Date(d.ts).toLocaleDateString(LOC())+' · '+(RV[d.status]||d.status))));
+    },()=>{});
+  }catch(e){}
+}
+function reviewRow(d){
+  const u=users[d.uid]||{},c=h('div','cic');
+  c.append(h('div','nm',(u.name||'Pengguna')+' · ID '+(u.rid||'-')),h('div','tm','Diajukan '+new Date(d.ts).toLocaleString(LOC())),h('div','tm','Alasan ban: '+(u.banReason||'-')),h('b',null,'Alasan tinjauan'),h('div',null,d.reason),h('b',null,'Bukti'));
+  if(safeUrl(d.proof)){const im=h('img');im.src=d.proof;im.alt='Bukti tinjauan';im.style.cssText='width:100%;max-height:320px;object-fit:contain;cursor:zoom-in;border-radius:12px;background:#000';im.onclick=()=>zoom(d.proof);c.append(im)}
+  else c.append(h('div','err','Foto bukti tidak bisa ditampilkan'));
+  return c;
+}
+async function reviewDecide(id,status){
+  const ref=db.doc('reviews/'+id);
+  await db.runTransaction(async t=>{
+    const s=await t.get(ref),d=s.data();
+    if(!d||d.status!=='pending')throw new Error('Sudah diproses');
+    if(status==='approved')t.update(db.doc('users/'+d.uid),{banned:false,banReason:''});
+    t.update(ref,{status,decidedBy:uid,at:Date.now()});
+  });
+}
 function adminPanel(){
   if(!canPanel()||document.getElementById('apanel'))return;
-  const o=h('div','pfp'),box=h('div','gpbox'),bar=h('div','shcats'),list=h('div','res'),back=h('button','mini ghost','‹ Kembali');o.id='apanel';
+  const o=h('div','pfp lgx'),box=h('div','gpbox'),bar=h('div','shcats'),list=h('div','res'),back=h('button','mini ghost','‹ Kembali');o.id='apanel';
   const kinds=h('div','shcats');
   let tab='pending',rows=null,fail='',kind='topup',stop=()=>{};back.style.alignSelf='flex-start';
   const tabs=[['pending','Menunggu'],['approved','Diterima'],['rejected','Ditolak']];
@@ -1146,8 +1229,28 @@ function adminPanel(){
     [...bar.children].forEach((b,i)=>b.classList.toggle('on',tabs[i][0]===tab));
     if(fail){list.append(h('div','empty',fail));return}
     if(!rows){list.append(h('div','empty','Memuat…'));return}
+    if(kind==='ban'){
+      const B=Object.keys(users).filter(i=>users[i]&&users[i].banned);
+      if(!B.length){list.append(h('div','empty','Tidak ada akun yang di-ban.'));return}
+      B.forEach(i=>{const u=users[i],c=h('div','cic'),row=h('div','cip'),re=h('button','mini go','Buka ban');
+        c.append(h('div','nm',(u.name||'Pengguna')+' · ID '+(u.rid||'-')),h('div','tm','Alasan: '+(u.banReason||'-')));
+        re.onclick=()=>actionSheet([['userplus','Ya, buka ban',async()=>{try{await unban(i);toast('Ban dibuka')}catch(e){toast('Gagal: '+(e.code||e.message))}}]],h('h2',null,'Buka ban akun ini?'));
+        row.append(re);c.append(row);list.append(c)});
+      return;
+    }
     const L=rows.filter(x=>x.status===tab||(tab==='approved'&&x.status==='restored')).sort((a,b)=>tab==='pending'?a.ts-b.ts:b.ts-a.ts);
     if(!L.length){list.append(h('div','empty','Tidak ada permintaan.'));return}
+    if(kind==='review'){L.forEach(d=>{
+      const c=reviewRow(d),row=h('div','cip');
+      if(d.status==='pending'&&canAcc()){
+        const ok=h('button','mini go','ACC (buka ban)'),no=h('button','mini ghost','Tolak');
+        const act=st=>async()=>{ok.disabled=no.disabled=true;try{await reviewDecide(d.id,st);toast(st==='approved'?'Tinjauan disetujui, ban dibuka':'Tinjauan ditolak')}catch(e){toast('Gagal: '+(e.code||e.message));ok.disabled=no.disabled=false}};
+        ok.onclick=()=>actionSheet([['userplus','Ya, buka ban',act('approved')]],h('h2',null,'Setujui tinjauan dan buka ban?'));
+        no.onclick=()=>actionSheet([['trash','Ya, tolak',act('rejected'),true]],h('h2',null,'Tolak tinjauan?'));
+        row.append(ok,no);
+      }else row.append(h('div','tm',TOP_ST[d.status]||d.status));
+      c.append(row);list.append(c);
+    });return}
     if(kind==='kick'){L.forEach(d=>{
       const c=kickRow(d),row=h('div','cip');
       const act=(btns,st)=>async()=>{btns.forEach(b=>b.disabled=true);try{await kickDecide(d.id,st);toast(KICK_ST[st])}catch(e){toast('Gagal: '+(e.code||e.message));btns.forEach(b=>b.disabled=false)}};
@@ -1164,7 +1267,7 @@ function adminPanel(){
       const u=users[d.uid]||{},c=topRow(d),row=h('div','cip');
       c.prepend(h('div','nm',(u.name||'Pengguna')+' · ID '+(u.rid||'-')));
       if(d.status==='pending'){
-        if(d.uid===uid)row.append(h('div','tm','Permintaanmu sendiri harus di-ACC orang lain'));
+        if(d.uid===uid&&!canAcc())row.append(h('div','tm','Permintaanmu sendiri harus di-ACC orang lain'));
         else{
           const ok=h('button','mini go','ACC'),no=h('button','mini ghost','Tolak');
           const act=async st=>{ok.disabled=no.disabled=true;try{await topDecide(d.id,st);toast(TOP_ST[st])}catch(e){toast('Gagal: '+(e.code||e.message));ok.disabled=no.disabled=false}};
@@ -1179,11 +1282,13 @@ function adminPanel(){
   tabs.forEach(([k,n])=>{const b=h('button','shcat',n);b.type='button';b.onclick=()=>{tab=k;paint()};bar.append(b)});
   const load=k=>{
     stop();kind=k;rows=null;fail='';[...kinds.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-    const q0=db.collection(k==='kick'?'kicks':'topups');
+    if(k==='ban'){bar.style.display='none';rows=[];paint();return}
+    bar.style.display='';
+    const q0=db.collection(k==='kick'?'kicks':k==='review'?'reviews':'topups');
     stop=(k==='topup'||canAcc()?q0.orderBy('ts','desc').limit(50):q0.where('by','==',uid)).onSnapshot(q=>{rows=q.docs.map(x=>Object.assign({id:x.id},x.data()));paint()},e=>{fail='Gagal memuat: '+(e.code||e.message);paint()});
     paint();
   };
-  [['topup','Koin'],['kick','Kick']].forEach(([k,n])=>{const b=h('button','shcat',n);b.type='button';b.dataset.k=k;b.onclick=()=>load(k);kinds.append(b)});
+  [['topup','Koin'],['kick','Kick']].concat(canAcc()?[['review','Tinjauan'],['ban','Ban']]:[]).forEach(([k,n])=>{const b=h('button','shcat',n);b.type='button';b.dataset.k=k;b.onclick=()=>load(k);kinds.append(b)});
   back.onclick=()=>{stop();o.remove()};
   box.append(back,h('h2',null,'Panel'),kinds,bar,list);o.append(box);document.body.append(o);load('topup');
 }
@@ -1354,7 +1459,7 @@ function init(){
     if(!u||!d){say('Masuk ke akun Claude untuk memakai RafChat.');return}
     db=d;uid=await u.id();listenCalls();listenGroups();listenGeneral();listenAnn();listenStories();startTick();
     db.doc('contacts/'+uid).onSnapshot(c=>{const cd=c.exists?c.data():{};myC=cd.list||[];pins=Array.isArray(cd.pins)?cd.pins:[];blocked=Array.isArray(cd.blocked)?cd.blocked:[];syncBlk();follows=Array.isArray(cd.follows)?cd.follows:[];refilter();if(Array.isArray(cd.arch)){arch=cd.arch;try{localStorage.setItem('rc_arch',JSON.stringify(arch))}catch(e){}}if(ready&&screen==='main')fillBody()},()=>{});
-    db.collection('users').onSnapshot(s=>{const prev=users;users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;refilter();syncBlk();const first=!ready;ready=true;clearTimeout(tm);if(!first&&me&&sameBase(prev,users)){paintTicks();const sb=$('#chsub');if(openChat&&sb)setSub(sb,chatInfo(openChat));return}render();pingSeen(true)},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
+    db.collection('users').onSnapshot(s=>{const prev=users;users={};s.docs.forEach(x=>{const v=x.data();if(v&&v.uid)users[v.uid]=v});me=users[uid]||null;banGate();refilter();syncBlk();const first=!ready;ready=true;clearTimeout(tm);if(!first&&me&&sameBase(prev,users)){paintTicks();const sb=$('#chsub');if(openChat&&sb)setSub(sb,chatInfo(openChat));return}render();pingSeen(true)},e=>say('Gagal membaca data: '+((e&&(e.code||e.message))||e)));
     db.collection('msgs').orderBy('ts','desc').limit(60).onSnapshot(s=>{rawMsgs=s.docs.map(x=>Object.assign({id:x.id},x.data()));refilter();checkNew();if(ready)render()},()=>{});
   }).catch(e=>say('Gagal terhubung: '+((e&&(e.code||e.message))||e)));
 }
@@ -1867,6 +1972,39 @@ function addContact(){
   inp.oninput=draw;cl.onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
   box.append(h('h2',null,'Tambah kontak'),inp,res,cl);o.append(box);document.body.append(o);draw();inp.focus();
 }
+
+/* ===== Ban otomatis: kata kasar dan spam =====
+   Owner dan staf dikecualikan. Akun yang kena ban bisa mengajukan tinjauan (diputuskan Owner). Alasan harus sama dengan aturan di firestore.rules. */
+const AUTO_BAN_BAD='Otomatis: kata kasar',AUTO_BAN_SPAM='Otomatis: spam';
+const BAD_LONG=['kontol','ngentot','memek','jancok','jancuk','bangsat','goblok','bajingan','pepek','kimak','ngewe'];
+const BAD_SHORT=['anjing','babi','monyet','tolol','asu'];
+const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','@':'a','$':'s','!':'i'};
+function badWordIn(text){
+  const t=String(text).toLowerCase().replace(/[013457@$!8]/g,c=>LEET[c]).replace(/[^a-z]+/g,' ').trim();if(!t)return false;
+  const raw=t.split(' '),tok=[];let buf='';
+  raw.forEach(w=>{if(w.length===1)buf+=w;else{if(buf){tok.push(buf);buf=''}tok.push(w)}});if(buf)tok.push(buf);
+  const col=w=>w.replace(/(.)\1+/g,'$1'),L=BAD_LONG.map(col),S=BAD_SHORT.map(col);
+  return tok.some(w=>{const c=col(w);return L.some(b=>c.includes(b))||S.includes(c)});
+}
+const spamLog=[];
+function spamHit(text){
+  const n=Date.now(),k=String(text).toLowerCase().replace(/\s+/g,' ');
+  spamLog.push({n,k});while(spamLog.length&&n-spamLog[0].n>30000)spamLog.shift();
+  const recent=spamLog.filter(x=>n-x.n<=8000).length,same=spamLog.filter(x=>x.k===k).length;
+  if(recent===5||same===3)toast('Jangan spam, kamu bisa di-ban otomatis');
+  return recent>=7||same>=4;
+}
+async function autoBan(reason){
+  toast('Akunmu di-ban otomatis ('+reason.replace('Otomatis: ','')+')');
+  try{await db.doc('users/'+uid).update({banned:true,banReason:reason,bannedAt:Date.now()})}
+  catch(e){toast('Gagal memproses ban: '+(e.code||e.message))}
+}
+/* true = pesan ditahan karena akun kena ban otomatis */
+function autoMod(text){
+  if(!me||me.banned||isOwnerMe()||isStaff(me))return false;
+  const r=badWordIn(text)?AUTO_BAN_BAD:spamHit(text)?AUTO_BAN_SPAM:'';
+  if(!r)return false;autoBan(r);return true;
+}
 let chRO=null;
 function buildChat(){
   screen='chat:'+openChat;app.textContent='';replyTo=null;sel=null;editing=null;chatQ='';mentSet={};document.querySelectorAll('.ctx,.ctxbg,.ctxg').forEach(e=>e.remove());
@@ -1879,7 +2017,7 @@ function buildChat(){
   const mb=ib('more');mb.onclick=()=>chatMenu(mb);hd.append(mb);
   const ms=h('div');ms.id='ms';const typ=h('div','typ');typ.id='typ';typ.hidden=true;
   const cp=h('div','cp'),inp=h('input'),sd=h('button');sd.append(ico('send'));inp.placeholder='Ketik pesan';inp.maxLength=1000;inp.autocomplete='off';
-  const send=()=>{const text=inp.value.trim();if(!text)return;if(!gCan('text'))return;if(info.other&&blocked.includes(info.other)){toast('Kamu memblokir kontak ini. Buka blokir lewat profilnya.');return}inp.value='';syncR();clearTimeout(typOff);typSend(false);inp.focus();
+  const send=()=>{const text=inp.value.trim();if(!text)return;if(!gCan('text'))return;if(autoMod(text)){inp.value='';return}if(info.other&&blocked.includes(info.other)){toast('Kamu memblokir kontak ini. Buka blokir lewat profilnya.');return}inp.value='';syncR();clearTimeout(typOff);typSend(false);inp.focus();
     if(editing){const em=editing;editing=null;const r=$('#rpb');if(r){r.hidden=true;r.textContent=''}if(text!==em.text)db.collection('msgs').doc(em.id).update({text,edited:true}).catch(e=>toast('Gagal mengedit: '+(e.code||'error')));return}
     const ment=Object.keys(mentSet).filter(n=>text.includes('@'+n)).map(n=>mentSet[n]).slice(0,10);mentSet={};const mb2=$('#mnl');if(mb2)mb2.hidden=true;
     sendSnd();db.collection('msgs').add(withReply(Object.assign({chat:openChat,from:uid,text,ts:Date.now()},ment.length?{mentions:ment}:{}))).catch(e=>{inp.value=text;const u=$('#up');if(u){u.hidden=false;u.textContent='Pesan gagal terkirim: '+(e.code||e.message);setTimeout(()=>{u.hidden=true},7000)}})};
@@ -2816,6 +2954,7 @@ function showProfile(id){
     o.append(row('star','Sematkan obrolan',pg,()=>{const on=!pins.includes(cid);savePins(on?pins.concat(cid):pins.filter(x=>x!==cid));pg.classList.toggle('on',on)}));
     o.append(row(has?'trash':'userplus',has?'Hapus kontak':'Tambah kontak',null,doContact));
     o.append(row('close',bl?'Buka blokir':'Blokir kontak',null,doBlock,bl?'':'dg'));
+    if(isOwnerMe()&&u.role!=='owner'&&!isStaff(u))o.append(u.banned?row('userplus','Buka ban akun ini',null,()=>actionSheet([['userplus','Ya, buka ban',async()=>{try{await unban(id);toast('Ban dibuka')}catch(e){toast('Gagal: '+(e.code||e.message))}}]],h('h2',null,'Buka ban akun ini?')),''):row('close','Ban akun ini',null,()=>banSheet(id),'dg'));
     if(isPro(me)&&u.role!=='owner'&&!isStaff(u))o.append(u.kicked?row('close','Sudah dikick dari Grup Umum'):row('close','Ajukan kick (butuh bukti)',null,()=>kickSheet(id),'dg'));
   }else{
     tr.append(tile('edit','Edit profil',()=>{close();tab='profile';buildMain()}),tile('camera','Status kamera',()=>{close();openCamera(storyFromFile)}));
