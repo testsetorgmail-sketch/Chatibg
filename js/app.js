@@ -1843,7 +1843,11 @@ function whoosh(t0,vol){
   o.connect(og);og.connect(c.destination);o.start(t);o.stop(t+.22);
 }
 function sendSnd(){whoosh(0,.5)}
-function beep(){bell(1318.5,0,.28);bell(1760,.12,.24);bell(1568,.24,.22)}
+const notifAu=new Audio('sfx/pesan.mp3');notifAu.preload='auto';
+function beep(){
+  const ting=()=>{bell(1318.5,0,.28);bell(1760,.12,.24);bell(1568,.24,.22)};
+  try{notifAu.currentTime=0;const p=notifAu.play();if(p)p.catch(ting)}catch(e){ting()}
+}
 function showSys(t,b,tag){
   const o={body:b,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png',renotify:true,vibrate:[300,150,300],requireInteraction:tag==='call'};
   const sw=navigator.serviceWorker?Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(j,2500))]):Promise.reject();
@@ -1851,7 +1855,7 @@ function showSys(t,b,tag){
 }
 function pop(t,b,tag){
   if(document.visibilityState==='visible'){beep();return}
-  missed++;document.title='('+missed+') RafChat';
+  beep();missed++;document.title='('+missed+') RafChat';
   if(navigator.vibrate)navigator.vibrate(120);
   if(!('Notification' in window)||Notification.permission!=='granted')return;
   showSys(t,b,tag);
