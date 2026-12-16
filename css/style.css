@@ -965,6 +965,26 @@ input[type=checkbox]:checked{border-color:transparent;background:center/72% no-r
 .ttlp.gl5{background-image:linear-gradient(90deg,#e02020,#ff8a00,#e02020,#ff8a00,#e02020);box-shadow:0 0 10px rgba(255,90,0,.8)}
 .ttlp.gl6{background-image:linear-gradient(90deg,#e8336d,#d98a00,#12a866,#1d7fe0,#8b4fe0,#e8336d);box-shadow:0 0 12px rgba(197,139,255,.8)}
 .ttlp.gl7{background-image:linear-gradient(100deg,#d99a00 30%,#fff6c2 48%,#ffcf33 55%,#d99a00 75%);border:1px solid #fff2a8;box-shadow:0 0 14px rgba(255,200,40,.95);animation-duration:1.7s}
-.ttlp.gl4::before{content:"★ "}.ttlp.gl5::before{content:"🔥 "}.ttlp.gl6::before{content:"🏆 "}.ttlp.gl7::before{content:"👑 "}.ttlp.gl7::after{content:" ✦"}
 @keyframes glMove{from{background-position:100% 0}to{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.o-spin,.o-hb,.o-fl,.o-tw,.ttlp{animation:none!important}}
+
+/* ikon vektor gelar */
+.gic{width:1.15em;height:1.15em;margin-right:4px;vertical-align:-.22em}
+.gmed{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#fff;background:#6b7785}
+.gmed .gic{width:26px;height:26px;margin:0}
+.gmed.gl2{background:#12a866}.gmed.gl3{background:#1d7fe0}.gmed.gl4{background:#7b3ff2}.gmed.gl5{background:#e8481c}.gmed.gl6{background:linear-gradient(135deg,#e8336d,#8b4fe0,#1d7fe0)}.gmed.gl7{background:linear-gradient(135deg,#ffe36e,#d99a00);box-shadow:0 0 14px rgba(255,200,40,.9)}
+.gmed.gl4 .gic,.gmed.gl5 .gic,.gmed.gl6 .gic,.gmed.gl7 .gic{animation:oBob 1.4s ease-in-out infinite}
+/* semua bingkai: objek boleh keluar lingkaran */
+.av[class*=" fr-"]{overflow:visible}
+.av[class*=" fr-"] img,.av[class*=" fr-"]::after{border-radius:50%}
+.o-spin.back{animation-direction:reverse;animation-duration:2.6s}
+.o-bob,.o-zap,.o-rise{transform-box:fill-box;transform-origin:center}
+.o-bob{animation:oBob 2s ease-in-out infinite}
+.o-zap{animation:oZap 1.4s linear infinite}
+.o-rise{animation:oRise 1.8s ease-out infinite}
+.o-rip{transform-origin:50px 50px;animation:oRip 1.2s ease-out infinite}
+@keyframes oBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}
+@keyframes oZap{0%,100%{opacity:0;transform:scale(.6)}10%,30%{opacity:1;transform:scale(1.2)}20%{opacity:.2}45%{opacity:0}}
+@keyframes oRise{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(.3)}}
+@keyframes oRip{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.4)}}
+@media (prefers-reduced-motion:reduce){.gmed .gic,.o-bob,.o-zap,.o-rise,.o-rip{animation:none!important}}
