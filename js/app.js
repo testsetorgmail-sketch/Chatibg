@@ -2678,7 +2678,7 @@ function createGroup(){
 }
 /* ===== Pengaturan: font emoji, font huruf, ukuran, tema, bunyi ===== */
 let WALL='';
-let S={emoji:'ios',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:true,appMode:false,fs:false,fsAuto:true,lockBack:true,lang:'id',autoClean:false,autoMs:604800000,v:2};
+let S={bub:'default',bubMe:'',bubOt:'',emoji:'ios',font:'system',size:'normal',theme:'auto',sound:true,eName:'',fName:'',wall:'gray',glass:true,appMode:false,fs:false,fsAuto:true,lockBack:true,lang:'id',autoClean:false,autoMs:604800000,v:2};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rc_set')||'{}'))}catch(e){}
 if(!S.v||S.v<2){if(S.emoji==='system')S.emoji='ios';S.glass=true;S.v=2;try{localStorage.setItem('rc_set',JSON.stringify(S))}catch(e){}}
 const TEXTF={inter:['Inter','Inter:wght@400;600;700'],poppins:['Poppins','Poppins:wght@400;600;700'],nunito:['Nunito','Nunito:wght@400;600;800'],jakarta:['Plus Jakarta Sans','Plus+Jakarta+Sans:wght@400;600;700'],lora:['Lora','Lora:wght@400;600;700']};
@@ -2696,6 +2696,13 @@ function applySettings(){
   if(/^#[0-9a-f]{6}$/i.test(S.accent||'')){root.style.setProperty('--g',S.accent);root.style.setProperty('--mn','linear-gradient(135deg,'+S.accent+',color-mix(in srgb,'+S.accent+' 65%,#000))');root.setAttribute('data-acc','')}
   else{root.style.removeProperty('--g');root.style.removeProperty('--mn');root.removeAttribute('data-acc')}
   root.setAttribute('data-style',S.style==='neo'?'neo':'glass');
+  /* Bubble chat: gaya + warna sendiri/lawan */
+  {const hx=/^#[0-9a-f]{6}$/i,lum=c=>{const n=parseInt(c.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return(.299*r+.587*g+.114*b)/255};
+   root.setAttribute('data-bub',S.bub||'default');
+   if(hx.test(S.bubMe||'')){root.style.setProperty('--bmc',S.bubMe);root.style.setProperty('--bmt',lum(S.bubMe)>.62?'#111':'#fff');root.setAttribute('data-bmc','')}
+   else{root.style.removeProperty('--bmc');root.style.removeProperty('--bmt');root.removeAttribute('data-bmc')}
+   if(hx.test(S.bubOt||'')){root.style.setProperty('--boc',S.bubOt);root.style.setProperty('--bot',lum(S.bubOt)>.62?'#111':'#fff');root.setAttribute('data-boc','')}
+   else{root.style.removeProperty('--boc');root.style.removeProperty('--bot');root.removeAttribute('data-boc')}}
   root.style.setProperty('--bs',{small:'14px',normal:'15.5px',large:'18px'}[S.size]||'15.5px');
   if(S.theme==='light'||S.theme==='dark')root.setAttribute('data-theme',S.theme);else root.removeAttribute('data-theme');
   const dark=S.theme==='dark'||(S.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -2805,6 +2812,18 @@ function settings(){
   toggle(look,'Kunci tombol kembali','Tombol kembali HP tidak menutup aplikasi (saat layar penuh atau terpasang)',()=>S.lockBack!==false,v=>{S.lockBack=v;if(v)armBack()});
   radios(section('Wallpaper'),[['gray','Abu-abu'],['green','Hijau lembut'],['blue','Biru lembut'],['abstract','Abstrak (animasi)']],'wall',
     {k:'photo',label:'Foto dari galeri',accept:'image/*',name:()=>S.wall==='photo'&&WALL?'terpilih':'',load:async f=>{const d=await shrink(f,1080,.7);await fput('wall',d);WALL=d;S.wall='photo'}});
+  const bub=section('Bubble chat');
+  {const pv=h('div','sl col bpv'),x1=h('div','b','Halo! Gimana kabarmu?'),x2=h('div','b me','Baik, kamu sendiri? 😀');
+    x1.append(h('small',null,'10.21'));x2.append(h('small',null,'10.22'));pv.append(x1,x2);bub.append(pv)}
+  radios(bub,[['default','Bawaan'],['wa','Klasik (ala WhatsApp)'],['round','Bulat'],['square','Kotak'],['outline','Garis tepi'],['neon','Neon menyala'],['glossy','Mengilap (3D)']],'bub');
+  const bsw=(label,key,list)=>{const r=h('div','sl col'),w=h('div','swz'),pk=h('input');
+    const set=c=>{S[key]=c;save();[...w.children].forEach(x=>x.classList&&x.classList.toggle('on',x.dataset&&x.dataset.c===c))};
+    list.forEach(c=>{const b=h('button',(S[key]||'')===c?'on':'');b.dataset.c=c;b.style.background=c||'linear-gradient(135deg,#ccc 50%,#888 50%)';b.setAttribute('aria-label',c||'Bawaan');b.onclick=()=>set(c);w.append(b)});
+    pk.type='color';pk.value=S[key]||'#21c063';pk.setAttribute('aria-label','Warna sendiri');pk.oninput=()=>set(pk.value);w.append(pk);
+    r.append(h('div','lb',label),w);bub.append(r)};
+  bsw('Warna bubble saya','bubMe',['','#2481ff','#8b5cf6','#ec4899','#ef4444','#f97316','#14b8a6','#111827']);
+  bsw('Warna bubble lawan','bubOt',['','#ffffff','#e5e7eb','#fde68a','#bbf7d0','#bfdbfe','#312e81','#1f2937']);
+  {const rs=h('button','sl'),t=h('span','lb','Setel ulang bubble');rs.append(t);rs.onclick=()=>{S.bub='default';S.bubMe='';S.bubOt='';save();settings();toast('Bubble dikembalikan ke bawaan')};bub.append(rs)}
   const txt=section('Teks');
   seg(txt,'Ukuran teks pesan',[['small','Kecil'],['normal','Normal'],['large','Besar']],()=>S.size,k=>{S.size=k});
   radios(section('Font huruf'),[['system','Bawaan perangkat'],['inter','Inter'],['poppins','Poppins'],['nunito','Nunito'],['jakarta','Plus Jakarta Sans'],['lora','Lora']],'font',
@@ -3074,7 +3093,7 @@ function showGroup(gid){
   box.append(list);groupPage(o,box,'g:'+gid);
 }
 /* ===== Cerita (story) ala Facebook ===== */
-let stories=[],sErr='',seenS={},svTimer=null;
+let stories=[],sErr='',seenS={},svTimer=null,vwSent={};
 try{seenS=JSON.parse(localStorage.getItem('rc_seen')||'{}')}catch(e){}
 const BGS=['linear-gradient(135deg,#5cf2a0,#0ea5a0)','linear-gradient(135deg,#8e44ad,#3498db)','linear-gradient(135deg,#f093fb,#f5576c)','linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#434343,#000)','linear-gradient(135deg,#1f7aec,#12b886)'];
 function markSeen(id){if(seenS[id])return;seenS[id]=1;try{localStorage.setItem('rc_seen',JSON.stringify(seenS))}catch(e){}}
@@ -3128,6 +3147,8 @@ function viewStories(order,ui){
     if(i>=L.length)i=L.length-1;
     const s=L[i],mineS=order[u]===uid,peer=mineS?me:(users[order[u]]||{name:'Pengguna'});
     markSeen(s.id);
+    /* catat penonton ke server (hanya untuk cerita orang lain) */
+    if(!mineS&&!(s.vw&&s.vw[uid])&&!vwSent[s.id]){vwSent[s.id]=1;try{db.collection('stories').doc(s.id).update(new firebase.firestore.FieldPath('vw',uid),Date.now()).catch(()=>{})}catch(e){}}
     const pb=h('div','spb');let fill=null;
     L.forEach((_,k)=>{const sg=h('div','sps'),f=h('div','spf');if(k<i)f.style.width='100%';if(k===i)fill=f;sg.append(f);pb.append(sg)});
     const hd=h('div','svh'),cl=h('button','svx'),who=h('div','svn');
@@ -3149,6 +3170,24 @@ function viewStories(order,ui){
     }
     const zone=h('div','svz');zone.onclick=e=>{const r=zone.getBoundingClientRect();if(e.clientX-r.left<r.width*.33)prev();else next()};
     o.append(body);if(s.type!=='text'&&s.text)o.append(h('div','svc',s.text));o.append(pb,hd,zone);
+    if(mineS){
+      const vc=x=>Object.entries((x&&x.vw)||{}).filter(([k])=>k!==uid).sort((a,b)=>b[1]-a[1]),cur=()=>stories.find(x=>x.id===s.id)||s;
+      const cp0=o.querySelector('.svc');if(cp0)cp0.style.bottom='calc(70px + env(safe-area-inset-bottom,0px))';
+      const vb=h('button','svv','👁 '+vc(cur()).length);vb.setAttribute('aria-label','Dilihat oleh');
+      vb.onclick=e=>{
+        e.stopPropagation();
+        paused=true;clearTimeout(svTimer);fill.style.width=getComputedStyle(fill).width;fill.style.transition='none';
+        const vid2=body.querySelector('video');if(vid2)vid2.pause();
+        const L2=vc(cur()),sh=h('div','svw'),bx=h('div','svwb'),top=h('div','svwh'),xb=h('button','svx');
+        xb.append(ico('close'));top.append(h('b',null,'Dilihat oleh '+L2.length),xb);bx.append(top);
+        if(!L2.length)bx.append(h('div','svwe','Belum ada yang melihat'));
+        L2.forEach(([id,t])=>{const pe=users[id]||{name:'Pengguna'},r=h('div','svwr'),n=h('div','svwn');n.append(h('div',null,pe.name||'Pengguna'),h('small',null,tf(t)));r.append(avatar(pe),n);bx.append(r)});
+        sh.append(bx);o.append(sh);
+        const back=()=>{sh.remove();paused=false;if(vid2){const pp=vid2.play();if(pp&&pp.catch)pp.catch(()=>{})}else run(3000)};
+        xb.onclick=ev=>{ev.stopPropagation();back()};sh.onclick=ev=>{if(ev.target===sh)back()};
+      };
+      o.append(vb);
+    }
     if(!mineS&&!blocked.includes(order[u])){
       const bar=h('div'),inp=h('input'),kirim=h('button',null,'Kirim'),to=order[u];
       bar.style.cssText='position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55)';
