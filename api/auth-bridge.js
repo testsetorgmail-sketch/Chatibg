@@ -60,6 +60,30 @@ module.exports = async function handler(req, res) {
   try {
     initAdmin();
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    // Relay: login Google sering selesai di browser lain (Chrome) yang penyimpanannya terpisah dari APK.
+    // Halaman sb-callback menitipkan token di sini (kunci rahasia acak "rid"), lalu aplikasi mengambilnya.
+    if (body.action === 'relay-put' || body.action === 'relay-get') {
+      const rid = String(body.rid || '');
+      if (!/^[A-Za-z0-9_-]{32,64}$/.test(rid)) return fail(res, 400, 'bad-rid', 'ID tidak valid');
+      const ref = admin.firestore().doc('sbRelay/' + rid);
+      if (body.action === 'relay-put') {
+        if (body.error) { await ref.set({ error: true, exp: Date.now() + 10 * 60 * 1000 }); return res.status(200).json({ ok: true }); }
+        const u = await supabaseUser(body.sbToken);
+        if (!u) return fail(res, 401, 'bad-token', 'Token Supabase tidak valid');
+        const em = googleEmail(u);
+        if (!em) return fail(res, 400, 'not-google', 'Bukan login Google yang terverifikasi');
+        const md = u.user_metadata || {};
+        await ref.set({ token: body.sbToken, email: em, name: String(md.full_name || md.name || ''), exp: Date.now() + 10 * 60 * 1000 });
+        return res.status(200).json({ ok: true });
+      }
+      const snap = await ref.get();
+      if (!snap.exists) return res.status(200).json({ pending: true });
+      const d = snap.data();
+      await ref.delete();
+      if (!d.exp || d.exp < Date.now()) return res.status(200).json({ pending: true });
+      if (d.error) return res.status(200).json({ error: true });
+      return res.status(200).json({ sbToken: d.token, email: d.email, name: d.name });
+    }
     const { fbToken, sbToken } = body;
     const mode = body.mode === 'signin' ? 'signin' : 'link';
     if (!fbToken || !sbToken) return fail(res, 400, 'bad-token', 'Token tidak lengkap');
