@@ -20,6 +20,8 @@
     }
   } catch (e) { sb = null; }
 
+  var DEBUG = true;   // sementara: tampilkan tahap login lewat alert. Ubah ke false bila sudah beres.
+  function dbg(m) { if (DEBUG) { try { alert('[debug login] ' + m); } catch (e) {} } }
   function mkErr(msg, code) { var e = new Error(msg); e.code = code; return e; }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -144,9 +146,11 @@
   function wait(intent) {
     if (!intent.rid || polling === intent.rid) return;
     polling = intent.rid;
+    dbg('menunggu hasil login dari bridge...');
     pollRelay(intent).then(async function (res) {
       polling = '';
       lsDel(INTENT);
+      dbg('hasil relay: ' + (res.cancel ? 'kedaluwarsa' : res.error ? 'dibatalkan' : 'token diterima, email ' + res.email));
       if (res.cancel) return;
       if (res.error) { if (typeof toast === 'function') toast('Login Google dibatalkan'); return; }
       await finish(intent, false, true, res);
@@ -171,6 +175,7 @@
       var meta = (sess.user && sess.user.user_metadata) || {};
       var name = meta.full_name || meta.name || '';
       var res = await bridge(sess.access_token, intent.mode);
+      dbg('bridge: ' + res.status);
       var email = res.email || (sess.user && sess.user.email) || '';
       if (res.status === 'linked') {
         setLinked(res.uid, email, name);
@@ -191,6 +196,7 @@
       await new Promise(function () {});              // jangan lanjut; halaman dimuat ulang
     } catch (e) {
       console.error('Google login (Supabase)', e);
+      dbg('GAGAL: ' + (e && (e.code + ' ' + e.message)));
       api.notice = (e && e.message) ? 'Gagal login Google: ' + String(e.message).slice(0, 120) : 'Gagal login Google';
     }
   }
