@@ -51,6 +51,11 @@ async function markBridged(uid) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  // CORS: dibutuhkan bila aplikasi di domain lain (mis. Cloudflare) memanggil bridge di Vercel. Aman: akses tetap butuh token.
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return fail(res, 405, 'method', 'Method not allowed');
   try {
     initAdmin();
