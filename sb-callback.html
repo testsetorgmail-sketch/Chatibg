@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login Google</title>
+<style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#111;color:#eee;text-align:center}</style>
+</head><body><div id="m">Memproses login…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script src="js/supabase-config.js"></script>
+<script>
+/* Halaman kecil yang dibuka di popup setelah Google. Menukar ?code= menjadi sesi Supabase (disimpan di
+   localStorage yang sama dengan aplikasi), memberi tahu jendela utama, lalu menutup diri. */
+(async function () {
+  var cfg = window.SUPABASE_CONFIG || {};
+  var url = String(cfg.url || '').trim().replace(/\/+$/, ''), key = String(cfg.anonKey || '').trim();
+  var s = location.search + '&' + location.hash.replace(/^#/, '');
+  var err = /(^|[?&])error(_code|_description)?=/.test(s);
+  try {
+    if (!err) {
+      var sb = window.supabase.createClient(url, key, {
+        auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: true, storageKey: 'rc_sb_auth' }
+      });
+      var r = await sb.auth.getSession();
+      if (!(r && r.data && r.data.session)) err = true;
+    }
+  } catch (e) { err = true; }
+  try { localStorage.setItem('rc_sb_done', JSON.stringify({ t: Date.now(), error: err })); } catch (e) {}
+  try { if (window.opener) window.opener.postMessage({ rcsb: 'done', error: err }, location.origin); } catch (e) {}
+  document.getElementById('m').textContent = err ? 'Login dibatalkan. Kembali ke aplikasi.' : 'Berhasil. Kembali ke aplikasi…';
+  setTimeout(function () { try { window.close(); } catch (e) {} }, 300);
+})();
+</script></body></html> 
