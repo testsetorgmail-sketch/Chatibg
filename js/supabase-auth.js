@@ -95,25 +95,26 @@
       lsDel(DONE);
       var q = { prompt: 'select_account' };
       if (opts.email) q.login_hint = opts.email;
+      // Popup dibuka SINKRON dengan URL final (seperti popup Firebase) supaya APK/WebView menganggapnya klik pengguna.
+      // Memakai alur implicit (tanpa PKCE) agar URL bisa dibuat tanpa menunggu; sesi tetap diverifikasi server lewat bridge.
+      var popupUrl = cfg.url + '/auth/v1/authorize?' + new URLSearchParams(Object.assign({
+        provider: 'google',
+        redirect_to: new URL('sb-callback.html', location.href).href
+      }, q)).toString();
       var w = null;
-      try { w = window.open('', 'sbgoogle', 'width=480,height=700'); } catch (e) { w = null; }   // harus sinkron dgn klik
-      var popup = !!w;
-      var r;
-      try {
-        r = await sb.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: popup ? new URL('sb-callback.html', location.href).href : location.origin + location.pathname,
-            queryParams: q,
-            skipBrowserRedirect: popup
-          }
-        });
-      } catch (e) { r = { error: e }; }
-      if (r && r.error) { lsDel(INTENT); try { if (w) w.close(); } catch (e) {} throw r.error; }
-      if (!popup) { await new Promise(function (res) { setTimeout(res, 5000); }); return; }   // redirect biasa
-      var url = r && r.data && r.data.url;
-      if (!url) { lsDel(INTENT); try { w.close(); } catch (e) {} throw mkErr('URL login tidak tersedia', 'sb-no-url'); }
-      try { w.location.href = url; } catch (e) { lsDel(INTENT); throw mkErr('Popup login gagal dibuka', 'sb-popup'); }
+      try { w = window.open(popupUrl, 'sbgoogle', 'width=480,height=700'); } catch (e) { w = null; }
+      if (!w) {   // popup diblokir -> cadangan: pindah halaman penuh
+        var r;
+        try {
+          r = await sb.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo: location.origin + location.pathname, queryParams: q }
+          });
+        } catch (e) { r = { error: e }; }
+        if (r && r.error) { lsDel(INTENT); throw r.error; }
+        await new Promise(function (res) { setTimeout(res, 5000); });
+        return;
+      }
       // Jangan menahan tombol: tunggu hasil popup di latar belakang supaya tombol tetap bisa ditekan lagi.
       (async function () {
         var res = await waitPopup(w, intent.t);
