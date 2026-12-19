@@ -16,7 +16,7 @@
   try {
     if (!err) {
       var sb = window.supabase.createClient(url, key, {
-        auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: true, storageKey: 'rc_sb_auth' }
+        auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: false, detectSessionInUrl: true, storageKey: 'rc_sb_auth' }
       });
       var r = await sb.auth.getSession();
       if (!(r && r.data && r.data.session)) err = true;
