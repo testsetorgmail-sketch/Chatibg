@@ -9,7 +9,7 @@
   var cfg = window.SUPABASE_CONFIG || {};
   cfg.url = String(cfg.url || '').trim().replace(/\/+$/, '');
   cfg.anonKey = String(cfg.anonKey || '').trim();
-  var INTENT = 'rc_sb_intent', LINKED = 'rc_g';
+  var INTENT = 'rc_sb_intent', LINKED = 'rc_g', DONE = 'rc_sb_done', NOTICE = 'rc_sb_notice';
   var configured = !!(cfg.url && cfg.anonKey && !/ISI_/.test(cfg.url + cfg.anonKey));
   var sb = null;
   try {
@@ -85,19 +85,41 @@
       } catch (e) {}
       return null;
     },
-    /* mode: 'link' (ikat ke akun ini) | 'signin' (pindah / tambah akun). Mengalihkan ke Google. */
+    /* mode: 'link' (ikat ke akun ini) | 'signin' (pindah / tambah akun).
+       Utama: login lewat POPUP (jalan di dalam APK/WebView). Bila popup diblokir: cadangan redirect satu halaman. */
     start: async function (mode, opts) {
       if (!sb) throw mkErr('Supabase belum dikonfigurasi', 'sb-not-configured');
       opts = opts || {};
-      lsSet(INTENT, JSON.stringify({ mode: mode, ask: !!opts.ask, t: Date.now() }));
+      var intent = { mode: mode, ask: !!opts.ask, t: Date.now() };
+      lsSet(INTENT, JSON.stringify(intent));
+      lsDel(DONE);
       var q = { prompt: 'select_account' };
       if (opts.email) q.login_hint = opts.email;
-      var r = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: location.origin + location.pathname, queryParams: q }
-      });
-      if (r && r.error) { lsDel(INTENT); throw r.error; }
-      await new Promise(function (res) { setTimeout(res, 5000); }); // tunggu browser pindah halaman
+      var w = null;
+      try { w = window.open('', 'sbgoogle', 'width=480,height=700'); } catch (e) { w = null; }   // harus sinkron dgn klik
+      var popup = !!w;
+      var r;
+      try {
+        r = await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: popup ? new URL('sb-callback.html', location.href).href : location.origin + location.pathname,
+            queryParams: q,
+            skipBrowserRedirect: popup
+          }
+        });
+      } catch (e) { r = { error: e }; }
+      if (r && r.error) { lsDel(INTENT); try { if (w) w.close(); } catch (e) {} throw r.error; }
+      if (!popup) { await new Promise(function (res) { setTimeout(res, 5000); }); return; }   // redirect biasa
+      var url = r && r.data && r.data.url;
+      if (!url) { lsDel(INTENT); try { w.close(); } catch (e) {} throw mkErr('URL login tidak tersedia', 'sb-no-url'); }
+      try { w.location.href = url; } catch (e) { lsDel(INTENT); throw mkErr('Popup login gagal dibuka', 'sb-popup'); }
+      var res = await waitPopup(w, intent.t);
+      if (res.cancel || res.error) { lsDel(INTENT); return; }   // dibatalkan / ditolak
+      lsDel(INTENT);
+      await finish(intent, false, true);
+      var n = api.notice; api.notice = '';
+      if (n) throw mkErr(n.replace(/^Gagal login Google:?\s*/, '') || 'coba lagi', 'sb-popup');
     },
     signOut: async function () {
       lsDel(LINKED); lsDel(INTENT);
@@ -105,17 +127,34 @@
     }
   };
 
-  api.ready = (async function () {
-    var intent = readIntent();
-    var hadError = urlError();
+  function readDone() { try { return JSON.parse(lsGet(DONE) || 'null'); } catch (e) { return null; } }
+  function waitPopup(w, t0) {
+    return new Promise(function (resolve) {
+      var done = false, closedAt = 0, iv;
+      function fin(r) {
+        if (done) return; done = true; clearInterval(iv);
+        window.removeEventListener('message', onMsg); window.removeEventListener('storage', onSt);
+        resolve(r || { cancel: true });
+      }
+      function onMsg(e) { if (e.origin === location.origin && e.data && e.data.rcsb === 'done') fin({ error: !!e.data.error }); }
+      function onSt(e) { if (e.key === DONE && e.newValue) fin(readDone()); }
+      window.addEventListener('message', onMsg); window.addEventListener('storage', onSt);
+      iv = setInterval(function () {
+        var d = readDone();
+        if (d && d.t >= t0) return fin(d);
+        var closed = false; try { closed = w.closed; } catch (e) {}
+        if (closed) { if (!closedAt) closedAt = Date.now(); else if (Date.now() - closedAt > 1500) fin({ cancel: true }); }
+        if (Date.now() - t0 > 5 * 60 * 1000) fin({ cancel: true });
+      }, 400);
+    });
+  }
+
+  /* Memproses sesi Supabase -> sesi Firebase. viaPopup: sukses selalu diakhiri reload halaman. */
+  async function finish(intent, hadError, viaPopup) {
     try {
-      if (!intent && !hadError) { cleanUrl(); return; }
-      lsDel(INTENT);
-      if (!sb) { cleanUrl(); if (intent) api.notice = 'Login Google (Supabase) belum dikonfigurasi'; return; }
       var s = await sb.auth.getSession();            // menunggu pertukaran ?code= selesai
       var sess = s && s.data && s.data.session;
-      cleanUrl();
-      if (!intent) return;
+      if (!viaPopup) cleanUrl();
       if (hadError || !sess) { api.notice = hadError ? 'Login Google dibatalkan' : 'Login Google gagal, coba lagi'; return; }
       await window.claude.use('user');                // pastikan Firebase sudah siap
       var meta = (sess.user && sess.user.user_metadata) || {};
@@ -126,6 +165,7 @@
         setLinked(res.uid, email, name);
         try { await fbUser().getIdToken(true); } catch (e) {}
         api.notice = intent.mode === 'signin' ? 'Sudah masuk ke akun ini' : 'Google terhubung';
+        if (viaPopup) { lsSet(NOTICE, api.notice); api.notice = ''; location.reload(); await new Promise(function () {}); }
         return;
       }
       // res.status: 'exists' (akun sudah ada) | 'created' (akun baru) -> pindah akun Firebase
@@ -142,7 +182,22 @@
       console.error('Google login (Supabase)', e);
       api.notice = (e && e.message) ? 'Gagal login Google: ' + String(e.message).slice(0, 120) : 'Gagal login Google';
     }
+  }
+
+  api.ready = (async function () {
+    var saved = lsGet(NOTICE); if (saved) { lsDel(NOTICE); api.notice = saved; }   // pesan dari login popup sebelum reload
+    var intent = readIntent();
+    var hadError = urlError();
+    try {
+      if (!intent && !hadError) { cleanUrl(); return; }
+      lsDel(INTENT);
+      if (!sb) { cleanUrl(); if (intent) api.notice = 'Login Google (Supabase) belum dikonfigurasi'; return; }
+      if (!intent) { await sb.auth.getSession(); cleanUrl(); return; }
+      await finish(intent, hadError, false);
+    } catch (e) {
+      console.error('Google login (Supabase)', e);
+    }
   })();
 
   window.SBAUTH = api;
-})(); 
+})();
