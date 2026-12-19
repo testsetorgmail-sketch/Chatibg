@@ -7,6 +7,8 @@
         - "exists"/"created": masuk ke akun Firebase yang sudah terikat email itu (signInWithCustomToken). */
 (function () {
   var cfg = window.SUPABASE_CONFIG || {};
+  cfg.url = String(cfg.url || '').trim().replace(/\/+$/, '');
+  cfg.anonKey = String(cfg.anonKey || '').trim();
   var INTENT = 'rc_sb_intent', LINKED = 'rc_g';
   var configured = !!(cfg.url && cfg.anonKey && !/ISI_/.test(cfg.url + cfg.anonKey));
   var sb = null;
