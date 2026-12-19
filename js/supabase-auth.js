@@ -114,12 +114,15 @@
       var url = r && r.data && r.data.url;
       if (!url) { lsDel(INTENT); try { w.close(); } catch (e) {} throw mkErr('URL login tidak tersedia', 'sb-no-url'); }
       try { w.location.href = url; } catch (e) { lsDel(INTENT); throw mkErr('Popup login gagal dibuka', 'sb-popup'); }
-      var res = await waitPopup(w, intent.t);
-      if (res.cancel || res.error) { lsDel(INTENT); return; }   // dibatalkan / ditolak
-      lsDel(INTENT);
-      await finish(intent, false, true);
-      var n = api.notice; api.notice = '';
-      if (n) throw mkErr(n.replace(/^Gagal login Google:?\s*/, '') || 'coba lagi', 'sb-popup');
+      // Jangan menahan tombol: tunggu hasil popup di latar belakang supaya tombol tetap bisa ditekan lagi.
+      (async function () {
+        var res = await waitPopup(w, intent.t);
+        if (res.cancel || res.error) { lsDel(INTENT); return; }   // dibatalkan / ditolak
+        lsDel(INTENT);
+        await finish(intent, false, true);
+        var n = api.notice; api.notice = '';
+        if (n && typeof toast === 'function') toast(n);
+      })();
     },
     signOut: async function () {
       lsDel(LINKED); lsDel(INTENT);
@@ -200,4 +203,4 @@
   })();
 
   window.SBAUTH = api;
-})();
+})(); 
