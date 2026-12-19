@@ -4,6 +4,6 @@
    File ini cukup diisi sekali. Langkah lengkap ada di README.md (bagian "Login Google lewat Supabase"). */
 window.SUPABASE_CONFIG = {
   url: 'https://linyxoxezyjhrbohwsbz.supabase.co ',
-  anonKey: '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  ',
+  anonKey: 'sb_publishable_z-LSWvBdQClUA79nsgYuFg_XaWfS413 ',
   bridgeUrl: '/api/auth-bridge'
 }; 
