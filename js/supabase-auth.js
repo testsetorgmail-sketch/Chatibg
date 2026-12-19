@@ -92,38 +92,22 @@
       opts = opts || {};
       var intent = { mode: mode, ask: !!opts.ask, t: Date.now() };
       lsSet(INTENT, JSON.stringify(intent));
-      lsDel(DONE);
       var q = { prompt: 'select_account' };
       if (opts.email) q.login_hint = opts.email;
       // Popup dibuka SINKRON dengan URL final (seperti popup Firebase) supaya APK/WebView menganggapnya klik pengguna.
-      // Memakai alur implicit (tanpa PKCE) agar URL bisa dibuat tanpa menunggu; sesi tetap diverifikasi server lewat bridge.
+      // Alur implicit (tanpa PKCE) agar URL bisa dibuat tanpa menunggu. Hasil login dititipkan lewat bridge (relay) dengan
+      // kunci rahasia "rid", jadi tetap jalan walau login selesai di Chrome (penyimpanannya terpisah dari APK).
+      var rid = randId();
+      intent.rid = rid;
+      lsSet(INTENT, JSON.stringify(intent));
+      var cb = new URL('sb-callback.html', location.href); cb.searchParams.set('rid', rid);
       var popupUrl = cfg.url + '/auth/v1/authorize?' + new URLSearchParams(Object.assign({
         provider: 'google',
-        redirect_to: new URL('sb-callback.html', location.href).href
+        redirect_to: cb.href
       }, q)).toString();
-      var w = null;
-      try { w = window.open(popupUrl, 'sbgoogle', 'width=480,height=700'); } catch (e) { w = null; }
-      if (!w) {   // popup diblokir -> cadangan: pindah halaman penuh
-        var r;
-        try {
-          r = await sb.auth.signInWithOAuth({
-            provider: 'google',
-            options: { redirectTo: location.origin + location.pathname, queryParams: q }
-          });
-        } catch (e) { r = { error: e }; }
-        if (r && r.error) { lsDel(INTENT); throw r.error; }
-        await new Promise(function (res) { setTimeout(res, 5000); });
-        return;
-      }
-      // Jangan menahan tombol: tunggu hasil popup di latar belakang supaya tombol tetap bisa ditekan lagi.
-      (async function () {
-        var res = await waitPopup(w, intent.t);
-        if (res.cancel || res.error) { lsDel(INTENT); return; }   // dibatalkan / ditolak
-        lsDel(INTENT);
-        await finish(intent, false, true);
-        var n = api.notice; api.notice = '';
-        if (n && typeof toast === 'function') toast(n);
-      })();
+      try { window.open(popupUrl, 'sbgoogle', 'width=480,height=700'); } catch (e) {}
+      if (typeof toast === 'function') toast('Selesaikan login Google, lalu kembali ke aplikasi');
+      wait(intent);   // tunggu di latar belakang; tombol tetap bisa ditekan lagi
     },
     signOut: async function () {
       lsDel(LINKED); lsDel(INTENT);
@@ -131,34 +115,57 @@
     }
   };
 
-  function readDone() { try { return JSON.parse(lsGet(DONE) || 'null'); } catch (e) { return null; } }
-  function waitPopup(w, t0) {
+  function randId() {
+    var a = new Uint8Array(24);
+    try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+    var s = ''; for (var j = 0; j < a.length; j++) s += ('0' + a[j].toString(16)).slice(-2);
+    return s;   // 48 karakter hex
+  }
+  async function relayCall(action, rid) {
+    var r = await fetch(cfg.bridgeUrl || '/api/auth-bridge', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: action, rid: rid })
+    });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw mkErr(j.error || ('Server error ' + r.status), j.code || 'relay-failed');
+    return j;
+  }
+  function pollRelay(intent) {
     return new Promise(function (resolve) {
-      var done = false, closedAt = 0, iv;
-      function fin(r) {
-        if (done) return; done = true; clearInterval(iv);
-        window.removeEventListener('message', onMsg); window.removeEventListener('storage', onSt);
-        resolve(r || { cancel: true });
-      }
-      function onMsg(e) { if (e.origin === location.origin && e.data && e.data.rcsb === 'done') fin({ error: !!e.data.error }); }
-      function onSt(e) { if (e.key === DONE && e.newValue) fin(readDone()); }
-      window.addEventListener('message', onMsg); window.addEventListener('storage', onSt);
-      iv = setInterval(function () {
-        var d = readDone();
-        if (d && d.t >= t0) return fin(d);
-        var closed = false; try { closed = w.closed; } catch (e) {}
-        if (closed) { if (!closedAt) closedAt = Date.now(); else if (Date.now() - closedAt > 1500) fin({ cancel: true }); }
-        if (Date.now() - t0 > 5 * 60 * 1000) fin({ cancel: true });
-      }, 400);
+      (function tick() {
+        if (Date.now() - intent.t > 10 * 60 * 1000) return resolve({ cancel: true });
+        relayCall('relay-get', intent.rid).then(function (j) {
+          if (j.sbToken) resolve(j); else if (j.error) resolve({ error: true }); else setTimeout(tick, 2000);
+        }).catch(function () { setTimeout(tick, 3000); });
+      })();
+    });
+  }
+  var polling = '';
+  function wait(intent) {
+    if (!intent.rid || polling === intent.rid) return;
+    polling = intent.rid;
+    pollRelay(intent).then(async function (res) {
+      polling = '';
+      lsDel(INTENT);
+      if (res.cancel) return;
+      if (res.error) { if (typeof toast === 'function') toast('Login Google dibatalkan'); return; }
+      await finish(intent, false, true, res);
+      var n = api.notice; api.notice = '';
+      if (n && typeof toast === 'function') toast(n);
     });
   }
 
   /* Memproses sesi Supabase -> sesi Firebase. viaPopup: sukses selalu diakhiri reload halaman. */
-  async function finish(intent, hadError, viaPopup) {
+  async function finish(intent, hadError, viaPopup, relayData) {
     try {
-      var s = await sb.auth.getSession();            // menunggu pertukaran ?code= selesai
-      var sess = s && s.data && s.data.session;
-      if (!viaPopup) cleanUrl();
+      var sess;
+      if (relayData) {
+        sess = { access_token: relayData.sbToken, user: { email: relayData.email, user_metadata: { full_name: relayData.name } } };
+      } else {
+        var s = await sb.auth.getSession();          // menunggu pertukaran ?code= selesai
+        sess = s && s.data && s.data.session;
+        cleanUrl();
+      }
       if (hadError || !sess) { api.notice = hadError ? 'Login Google dibatalkan' : 'Login Google gagal, coba lagi'; return; }
       await window.claude.use('user');                // pastikan Firebase sudah siap
       var meta = (sess.user && sess.user.user_metadata) || {};
@@ -194,6 +201,7 @@
     var hadError = urlError();
     try {
       if (!intent && !hadError) { cleanUrl(); return; }
+      if (intent && intent.rid) { cleanUrl(); wait(intent); return; }   // melanjutkan menunggu hasil login (mis. setelah aplikasi dimuat ulang)
       lsDel(INTENT);
       if (!sb) { cleanUrl(); if (intent) api.notice = 'Login Google (Supabase) belum dikonfigurasi'; return; }
       if (!intent) { await sb.auth.getSession(); cleanUrl(); return; }
