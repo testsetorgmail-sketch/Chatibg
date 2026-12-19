@@ -1,0 +1,12 @@
+{
+  "name": "rafchat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RafChat - situs statis + fungsi serverless api/auth-bridge.js (jembatan login Supabase -> Firebase)",
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+} 
