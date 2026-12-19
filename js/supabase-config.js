@@ -5,5 +5,5 @@
 window.SUPABASE_CONFIG = {
   url: 'https://linyxoxezyjhrbohwsbz.supabase.co',   // tanpa spasi, tanpa "/" di akhir 
   anonKey: 'sb_publishable_z-LSWvBdQClUA79nsgYuFg_XaWfS413',
-  bridgeUrl: 'https://withered-wind-a41a.gaizan918.workers.dev/'
+  bridgeUrl: 'https://withered-wind-a41a.gaizan918.workers.dev'
 }; 
