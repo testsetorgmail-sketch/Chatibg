@@ -1,30 +1,44 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Login Google</title>
-<style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#111;color:#eee;text-align:center}</style>
-</head><body><div id="m">Memproses login…</div>
+<style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;box-sizing:border-box;background:#111;color:#eee;text-align:center}small{display:block;margin-top:12px;opacity:.7;word-break:break-word}</style>
+</head><body><div><div id="m">Memproses login…</div><small id="d"></small></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/supabase-config.js"></script>
 <script>
-/* Halaman kecil yang dibuka di popup setelah Google. Menukar ?code= menjadi sesi Supabase (disimpan di
-   localStorage yang sama dengan aplikasi), memberi tahu jendela utama, lalu menutup diri. */
+/* Halaman kecil yang dibuka setelah login Google (di popup atau di Chrome). Mengambil sesi Supabase dari URL,
+   menitipkannya ke bridge dengan kunci rahasia ?rid=..., lalu aplikasi yang menunggu akan mengambilnya.
+   Dengan begitu login tetap sah walau selesai di browser yang berbeda dari aplikasi. */
 (async function () {
   var cfg = window.SUPABASE_CONFIG || {};
   var url = String(cfg.url || '').trim().replace(/\/+$/, ''), key = String(cfg.anonKey || '').trim();
-  var s = location.search + '&' + location.hash.replace(/^#/, '');
-  var err = /(^|[?&])error(_code|_description)?=/.test(s);
+  var rid = new URLSearchParams(location.search).get('rid') || '';
+  var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  var detail = q.get('error_description') || h.get('error_description') || q.get('error') || h.get('error') || '';
+  var token = '', err = !!detail;
+  function say(m, d) { document.getElementById('m').textContent = m; document.getElementById('d').textContent = d || ''; }
   try {
+    if (!rid) throw new Error('ID login tidak ada, mulai ulang dari aplikasi');
     if (!err) {
       var sb = window.supabase.createClient(url, key, {
-        auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: false, detectSessionInUrl: true, storageKey: 'rc_sb_auth' }
+        auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: true }
       });
       var r = await sb.auth.getSession();
-      if (!(r && r.data && r.data.session)) err = true;
+      token = r && r.data && r.data.session && r.data.session.access_token || '';
+      if (!token) { err = true; detail = 'Sesi Supabase tidak diterima'; }
     }
-  } catch (e) { err = true; }
-  try { localStorage.setItem('rc_sb_done', JSON.stringify({ t: Date.now(), error: err })); } catch (e) {}
-  try { if (window.opener) window.opener.postMessage({ rcsb: 'done', error: err }, location.origin); } catch (e) {}
-  document.getElementById('m').textContent = err ? 'Login dibatalkan. Kembali ke aplikasi.' : 'Berhasil. Kembali ke aplikasi…';
-  setTimeout(function () { try { window.close(); } catch (e) {} }, 300);
+    var resp = await fetch(cfg.bridgeUrl || '/api/auth-bridge', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(err ? { action: 'relay-put', rid: rid, error: true } : { action: 'relay-put', rid: rid, sbToken: token })
+    });
+    if (!resp.ok) {
+      var j = {}; try { j = await resp.json(); } catch (e) {}
+      throw new Error(j.error || ('Bridge error ' + resp.status));
+    }
+    if (err) say('Login dibatalkan.', detail); else say('Berhasil. Kembali ke aplikasi…', 'Buka lagi aplikasimu, login akan selesai otomatis.');
+    setTimeout(function () { try { window.close(); } catch (e) {} }, 800);
+  } catch (e) {
+    say('Login gagal', String(e && e.message || e) + (detail ? ' | ' + detail : ''));
+  }
 })();
 </script></body></html> 
