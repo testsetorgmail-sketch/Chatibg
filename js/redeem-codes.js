@@ -9,7 +9,10 @@ window.REDEEM_CODES = [
   'RAF-HAJS-FLLW',
   'RAF-6167-1717',
   'RAF-GAGS-AAIA',
-  'RAF-QQPO-AWWO'
+  'RAF-QQPO-AWWO',
+  'RAF-OOPQ-AQQK',
+  'UKNW-2013-0221',
+  'UKNW-2013-1005'
 ];
 
 // Kode OWNER (nama tampil dengan label OWNER🫅). Yang disimpan di sini hanya hash-nya,
