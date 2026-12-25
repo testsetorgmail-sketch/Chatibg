@@ -1041,7 +1041,7 @@ function priceTag(p){
 }
 let shopCat='vip';
 /* ===== Isi koin: transfer DANA + bukti, lalu di-ACC Owner/Admin ===== */
-const DANA_NO='6283891486330',TOP_ST={pending:'Menunggu ACC',approved:'Disetujui',rejected:'Ditolak'};
+const QRIS_IMG='img/qris.jpg',DANA_NO='6283891486330',TOP_ST={pending:'Menunggu ACC',approved:'Disetujui',rejected:'Ditolak'};
 /* Daftar harga [koin, rupiah]. HARUS sama dengan packOk() di firestore.rules. */
 const RC_PACKS=[[10000,500],[20000,1000],[50000,3000],[100000,5000],[1000000,30000]];
 function topShell(title){
@@ -1078,17 +1078,22 @@ function coinSvg(sz){
 function topupSheet(){
   if(document.querySelector('.sheet'))return;
   const{o,box}=topShell('Isi koin');o.classList.add('lgx');box.classList.add('lgx');
-  const hero=h('div','cnh');hero.innerHTML=coinSvg(56);hero.append(h('div','tm','Pilih paket, transfer lewat DANA, lalu kirim bukti. Owner akan meng-ACC.'));
+  const hero=h('div','cnh');hero.innerHTML=coinSvg(56);hero.append(h('div','tm','Pilih paket, bayar lewat QRIS atau DANA, lalu kirim bukti. Owner akan meng-ACC.'));
   const grid=h('div','cpk'),met=h('div','cdn'),no=h('div','cip'),cp=h('button','mini ghost','Salin');
-  let sel=0;const cards=[];
+  let sel=0;const cards=[],nom=h('b',null,'Rp'+rcf(RC_PACKS[0][1]));
   RC_PACKS.forEach(([rc,rp],i)=>{
     const c=h('button','cpc'+(i===0?' on':''));c.type='button';
     const ic=h('span','cpi');ic.innerHTML=coinSvg(28);
     c.append(ic,h('b',null,rcf(rc)+' RC'),h('span','tm','Rp'+rcf(rp)));
-    c.onclick=()=>{sel=i;cards.forEach((x,j)=>x.classList.toggle('on',j===i))};
+    c.onclick=()=>{sel=i;nom.textContent='Rp'+rcf(rp);cards.forEach((x,j)=>x.classList.toggle('on',j===i))};
     cards.push(c);grid.append(c);
   });
-  met.append(h('div','tm','Metode pembayaran'),h('div','cdb','DANA'));
+  const qr=h('div','qrs'),qim=h('img'),qn=h('div','qrn'),dq=h('a','btn','Unduh QR');
+  qim.src=QRIS_IMG;qim.alt='Kode QRIS pembayaran koin';
+  qn.append(h('span',null,'Ketik nominal'),nom);
+  dq.href=QRIS_IMG;dq.download='QRIS-RafChat.jpg';
+  qr.append(qim,qn,h('div','tm','Scan dari HP lain, atau unduh lalu pilih dari galeri di aplikasi pembayaran. Penerima: R2kha laundry, Service.'),dq);
+  met.append(h('div','tm','Bayar pakai QRIS'),qr,h('div','tm','Atau transfer ke DANA'));
   no.append(h('b',null,DANA_NO),cp);cp.onclick=()=>copyText(DANA_NO,'Nomor DANA disalin');
   const fi=h('input'),pick=h('button','cdrop','Ketuk untuk melampirkan SS bukti transfer'),prev=h('img'),kirim=h('button','btn','Kirim'),err=h('div','err'),hist=h('div','chs');
   fi.type='file';fi.accept='image/*';fi.hidden=true;prev.hidden=true;prev.style.cssText='max-width:100%;max-height:160px;align-self:center;border-radius:14px';
